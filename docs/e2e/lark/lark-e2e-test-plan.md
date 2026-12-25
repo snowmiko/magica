@@ -1,7 +1,9 @@
 # Lark 实机全场景测试手册（可复用）
 
 > 目标：在不要求用户在飞书里手动点击的前提下，用**真实 Lark SDK WebSocket 客户端**跑完整的“Lark → imp → castboard → 助手会话 → imp_response → Lark”链路，并验证重启、压缩重注入、卡片选择/编辑、子 issue 与权限/提问转发。
-> 记录方式：测试期间持续写本目录外的测试记录（例如 `D:\project-code\test\deepseek-harness\.tmp\lark-e2e-<日期>.md`），每个场景记录证据、时间、结果。
+> 记录方式：测试期间在本目录写 `lark-e2e-test-report-<日期>.md`，每个场景记录证据、时间、结果。
+> 最近验证：**2026-12-25，43/43 E2E 场景 + 93/93 Lark 源码单测通过**。最新记录：[lark-e2e-test-report-2026-12-25.md](lark-e2e-test-report-2026-12-25.md)。
+> 当前环境：DSH `0.2.1-rc.5`，DSH Web `http://127.0.0.1:3080`，workspace 包版本 `0.2.1-alpha.12`。
 
 ## 1. 方案结论
 
@@ -77,6 +79,8 @@ Invoke-RestMethod http://127.0.0.1:3999/state
 
 ## 4. 证据与自动化入口
 
+> 以下命令默认在仓库根目录执行，路径按当前 workspace 结构书写。
+
 ### 4.1 注入一条入站事件（真实 WS）
 
 ```powershell
@@ -97,7 +101,7 @@ node packages\imp\lark\tools\e2e\inject-lark.mjs `
 向 mock 注入一个 `card.action.trigger` 事件。助手发问（或审批）后，从插件日志抓最新的 `lark-interaction-sent`：
 
 ```powershell
-Get-Content 'C:\Users\snowYuki\.dsh\logs\dsh-magica-imp-lark\log-2026-12-14.ndjson' -Tail 100 |
+Get-Content 'C:\Users\snowYuki\.dsh\logs\dsh-magica-imp-lark\log-<日期>.ndjson' -Tail 100 |
   Select-String 'lark-interaction-sent'
 ```
 
@@ -155,7 +159,7 @@ Invoke-RestMethod http://127.0.0.1:3999/state
 |---|---|
 | `imp-lark-persona` | `<imp_lark_persona source="template:lark-assistant">`；`<assistant .../>`；`<owner-rule>`；`<persona>`；`<character>`（**开标签后换行、正文、闭标签前换行**）；`<discipline>`；`<libraries>`；不得出现 `truncated`，除非确实超预算 |
 | `imp-lark-protocol` | `<imp_lark_protocol reply_tool="imp_response" track_id="<当前 track>" label="lark">`；`<incoming>`、`<conclusion>`、`<issues>`、`<permission>`、`<dispatch>`、`<relay>`、`<safety>`；track/main issue 与当前会话一致 |
-| `imp-lark-context-dm` 或 `imp-lark-context-group` | DM：`<imp_lark_context_dm><lark_direct_message chat_id="..." user="...">...`；群：`<imp_lark_context_group><lark_group chat_id="..." name="...">...` 子节点完整（context/frequency/addressed/not_addressed/urgent/noise/peers） |
+| `imp-lark-context-dm` 或 `imp-lark-context-group` | DM：`<imp_lark_context_dm><lark_direct_message chat_id="..." user="...">...`；群：`<imp_lark_context_group><lark_group chat_id="..." name="...">...` 子节点完整（context/frequency/addressed/not_addressed/urgent/noise/peers/mention）。若配置了 allowlist，DM/群上下文末尾还会追加 `<attachment_whitelist><target kind="human" id="..."/></attachment_whitelist>` |
 
 会话存储中，每条为 `user/message`：
 
@@ -228,11 +232,11 @@ node packages\imp\lark\tools\e2e\session-contexts.mjs `
 | M5 | file：`message_type=file` + file_key/file_name | 文件落盘且文件名清洗；kind=file；大小/内容核对 |
 | M6 | audio：`message_type=audio` + file_key + duration | 文本 `[语音 N 秒]`；附件名 `voice.opus`；kind=file |
 | M7 | media：`message_type=media` + file_key/image_key/duration/file_name | 文本 `[视频 N 秒]`；视频 + 封面图两个附件；kind 分别为 file/image |
-| M8 | 未知/忽略类型（sticker/todo/vote/location） | 不崩溃；按当前设计忽略；日志无异常 |
+| M8 | 未知/忽略类型（sticker/todo/vote/location） | 不崩溃；按当前设计忽略：sticker 不产生 `message-ingested`、不新增会话、不生成空评论；日志无异常 |
 | M9 | 重复 `message_id` 注入两次 | 第二次 `duplicate=true`（或按去重语义跳过）；不重复创建会话/评论 |
 | M10 | 延迟事件（`create_time` 很旧） | 日志 `lark-message-delayed`；不当作“刚刚发生”导致时间线错乱；必要时尝试回补（测试配置 `historyBackfill=false` 时只验证标记） |
 | M11 | 群聊消息（`chat_type=group`，`@`/不 `@`） | 正确进入 group context；仅 @ 时回复；不 @ 时不抢答；群名/track 标签正确 |
-| M12 | 群成员 bot added/deleted 事件 | 触发 join history 200 条一次/移除后 retire 绑定；**不关闭 app 级 WS**；后续其他 chat 正常 |
+| M12 | 群成员 bot added/deleted 事件 | 触发 join history 20 条一次/移除后 retire 绑定；**不关闭 app 级 WS**；后续其他 chat 正常 |
 
 > 附件类 M4-M7 需要真实的 `message_id`/resource key；可用目标 bot 的真实上传/发送接口先造一条自己的 fixture 消息，或从历史消息中取现成 key。若使用假 key，预期应看到 `attachment-failed`（此时不能算通过附件链路）。
 
