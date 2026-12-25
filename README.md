@@ -390,30 +390,30 @@ $DSH_HOME/storages/imp/partner/<appId>/
 
 ## 包地图
 
-当前 `packages/` workspace 中有 20 个发布包，统一版本 `0.2.1-alpha.11`：
+当前 `packages/` workspace 中有 20 个发布包，统一版本 `0.2.1-alpha.12`：
 
 | 包 | 作用 | 形态 | 版本 |
 |---|---|---|---|
-| [`dsh-magica-castboard`](packages/suite/) | 顶层 suite 安装包：带上 teamwork / spellbook / agent / imp / castboard 组件 | 插件/安装壳 | `0.2.1-alpha.11` |
-| [`dsh-magica-imp-lark`](packages/imp/lark/) | 飞书接入：单聊/群聊、附件、卡片交互 | 插件 | `0.2.1-alpha.11` |
-| [`dsh-magica-pwa`](packages/pwa/) | DSH Web 桌面壳 + 设置页；独立插件，不注册 Cordis 服务 | 插件 + 桌面壳 | `0.2.1-alpha.11` |
-| [`dsh-magica-agent-dsh`](packages/agent/dsh/) | 执行面：把 DSH 会话实现成 `AgentExecutor` | 插件 | `0.2.1-alpha.11` |
-| [`dsh-magica-imp`](packages/imp/host/) | IM 助手宿主、curator、gateway、设置页 | 插件 | `0.2.1-alpha.11` |
-| [`dsh-magica-castboard-host`](packages/castboard/host/) | 看板控制面：services、ledger、routes、本地生命周期 | host 服务 | `0.2.1-alpha.11` |
-| [`dsh-magica-castboard-client`](packages/castboard/client/) | 看板 Web 客户端：board、issue drawer、interactions | 客户端/UI | `0.2.1-alpha.11` |
-| [`dsh-magica-castboard-contract`](packages/castboard/contract/) | castboard host 的 service 定义与共享类型 | 契约/类型 | `0.2.1-alpha.11` |
-| [`dsh-magica-teamwork-sdk`](packages/teamwork/sdk/) | `ctx.teamwork` protocol provider（local/remote） | SDK/provider | `0.2.1-alpha.11` |
-| [`dsh-magica-teamwork-server`](packages/teamwork/server/) | 本地 teamwork HTTP 服务 | 本地服务 | `0.2.1-alpha.11` |
-| [`dsh-magica-teamwork-store`](packages/teamwork/store/) | SQLite store、迁移与仓储 | 存储 | `0.2.1-alpha.11` |
-| [`dsh-magica-teamwork-auth`](packages/teamwork/auth/) | 出站 teamwork 认证 headers provider | 运行时库 | `0.2.1-alpha.11` |
-| [`dsh-magica-teamwork-client`](packages/teamwork/client/) | teamwork 客户端页面与 tab 注册表 | 客户端/UI | `0.2.1-alpha.11` |
-| [`dsh-magica-teamwork-login`](packages/teamwork/login/) | 可选默认账号登录/注册/改密实现 | 运行时库 | `0.2.1-alpha.11` |
-| [`dsh-magica-teamwork-contract`](packages/teamwork/contract/) | teamwork 协议类型、端点表、共享配置 | 契约/类型 | `0.2.1-alpha.11` |
-| [`dsh-magica-agent-executor`](packages/spellbook/agent-executor/) | AgentExecutor 注册表与会话台账 provider | 运行时库 | `0.2.1-alpha.11` |
-| [`dsh-magica-event-log`](packages/spellbook/event-log/) | NDJSON 诊断日志与 bug-report export | 运行时库 | `0.2.1-alpha.11` |
-| [`dsh-magica-toolkit`](packages/spellbook/toolkit/) | path / HTTP routing / 有界 fetch / workspace helpers | 运行时库 | `0.2.1-alpha.11` |
-| [`dsh-magica-spellbook-contract`](packages/spellbook/contract/) | spellbook suite 的 service 契约与共享类型 | 契约/类型 | `0.2.1-alpha.11` |
-| [`dsh-magica-imp-contract`](packages/imp/contract/) | imp 助手宿主与 access 插件的 service 定义 | 契约/类型 | `0.2.1-alpha.11` |
+| [`dsh-magica-castboard`](packages/suite/) | 顶层 suite 安装包：带上 teamwork / spellbook / agent / imp / castboard 组件 | 插件/安装壳 | `0.2.1-alpha.12` |
+| [`dsh-magica-imp-lark`](packages/imp/lark/) | 飞书接入：单聊/群聊、附件、卡片交互 | 插件 | `0.2.1-alpha.12` |
+| [`dsh-magica-pwa`](packages/pwa/) | DSH Web 桌面壳 + 设置页；独立插件，不注册 Cordis 服务 | 插件 + 桌面壳 | `0.2.1-alpha.12` |
+| [`dsh-magica-agent-dsh`](packages/agent/dsh/) | 执行面：把 DSH 会话实现成 `AgentExecutor` | 插件 | `0.2.1-alpha.12` |
+| [`dsh-magica-imp`](packages/imp/host/) | IM 助手宿主、curator、gateway、设置页 | 插件 | `0.2.1-alpha.12` |
+| [`dsh-magica-castboard-host`](packages/castboard/host/) | 看板控制面：services、ledger、routes、本地生命周期 | host 服务 | `0.2.1-alpha.12` |
+| [`dsh-magica-castboard-client`](packages/castboard/client/) | 看板 Web 客户端：board、issue drawer、interactions | 客户端/UI | `0.2.1-alpha.12` |
+| [`dsh-magica-castboard-contract`](packages/castboard/contract/) | castboard host 的 service 定义与共享类型 | 契约/类型 | `0.2.1-alpha.12` |
+| [`dsh-magica-teamwork-sdk`](packages/teamwork/sdk/) | `ctx.teamwork` protocol provider（local/remote） | SDK/provider | `0.2.1-alpha.12` |
+| [`dsh-magica-teamwork-server`](packages/teamwork/server/) | 本地 teamwork HTTP 服务 | 本地服务 | `0.2.1-alpha.12` |
+| [`dsh-magica-teamwork-store`](packages/teamwork/store/) | SQLite store、迁移与仓储 | 存储 | `0.2.1-alpha.12` |
+| [`dsh-magica-teamwork-auth`](packages/teamwork/auth/) | 出站 teamwork 认证 headers provider | 运行时库 | `0.2.1-alpha.12` |
+| [`dsh-magica-teamwork-client`](packages/teamwork/client/) | teamwork 客户端页面与 tab 注册表 | 客户端/UI | `0.2.1-alpha.12` |
+| [`dsh-magica-teamwork-login`](packages/teamwork/login/) | 可选默认账号登录/注册/改密实现 | 运行时库 | `0.2.1-alpha.12` |
+| [`dsh-magica-teamwork-contract`](packages/teamwork/contract/) | teamwork 协议类型、端点表、共享配置 | 契约/类型 | `0.2.1-alpha.12` |
+| [`dsh-magica-agent-executor`](packages/spellbook/agent-executor/) | AgentExecutor 注册表与会话台账 provider | 运行时库 | `0.2.1-alpha.12` |
+| [`dsh-magica-event-log`](packages/spellbook/event-log/) | NDJSON 诊断日志与 bug-report export | 运行时库 | `0.2.1-alpha.12` |
+| [`dsh-magica-toolkit`](packages/spellbook/toolkit/) | path / HTTP routing / 有界 fetch / workspace helpers | 运行时库 | `0.2.1-alpha.12` |
+| [`dsh-magica-spellbook-contract`](packages/spellbook/contract/) | spellbook suite 的 service 契约与共享类型 | 契约/类型 | `0.2.1-alpha.12` |
+| [`dsh-magica-imp-contract`](packages/imp/contract/) | imp 助手宿主与 access 插件的 service 定义 | 契约/类型 | `0.2.1-alpha.12` |
 
 > 重构前的根目录独立包 `dsh-magica-rune`、`dsh-magica-index` 不在当前 `packages/` workspace 内，不随本次 workspace 发布。预留的 imp-qq/imp-wechat/agent-claude/agent-codex 也没有当前 workspace 发布包。
 

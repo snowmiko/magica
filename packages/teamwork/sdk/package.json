@@ -1,6 +1,6 @@
 {
   "name": "@meiyukichan/dsh-magica-teamwork-sdk",
-  "version": "0.2.1-alpha.11",
+  "version": "0.2.1-alpha.12",
   "type": "module",
   "license": "MIT",
   "publishConfig": {
@@ -45,8 +45,8 @@
     "@deepseek-ai/cordis": "4.0.5",
     "@meiyukichan/dsh-magica-event-log": "workspace:*",
     "@meiyukichan/dsh-magica-spellbook-contract": "workspace:*",
-    "@meiyukichan/dsh-magica-teamwork-auth": "workspace:*",
     "@meiyukichan/dsh-magica-teamwork": "0.2.1-alpha.10",
+    "@meiyukichan/dsh-magica-teamwork-auth": "workspace:*",
     "@meiyukichan/dsh-magica-toolkit": "workspace:*",
     "@types/node": "^22.20.5",
     "esbuild": "^0.25.10",
