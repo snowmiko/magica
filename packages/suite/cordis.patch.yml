@@ -7,7 +7,7 @@
       name: '@meiyukichan/dsh-magica-toolkit'
     - id: dsh-magica-event-log
       name: '@meiyukichan/dsh-magica-event-log'
-    - id: agent-executor
+    - id: dsh-magica-agent-executor
       name: '@meiyukichan/dsh-magica-agent-executor'
     - id: dsh-magica-agent-dsh
       name: '@meiyukichan/dsh-magica-agent-dsh'
