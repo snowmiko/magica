@@ -458,8 +458,8 @@ dsh plugin --profile web add @meiyukichan/dsh-magica-pwa
 
 ## 测试与文档
 
-- 飞书助手全链路测试手册：[lark-e2e-test-plan.md](packages/imp/lark/docs/lark-e2e-test-plan.md)
-- 2026-12-25 实机测试报告：[lark-e2e-test-report-2026-12-25.md](packages/imp/lark/docs/lark-e2e-test-report-2026-12-25.md)
+- 飞书助手全链路测试手册：[lark-e2e-test-plan.md](docs/e2e/lark/lark-e2e-test-plan.md)
+- 2026-12-25 实机测试报告：[lark-e2e-test-report-2026-12-25.md](docs/e2e/lark/lark-e2e-test-report-2026-12-25.md)
 - 发布流程与版本顺序：[release-process.md](docs/release-process.md)
 - Service 化重构方案（imp / host / client）：[service-refactor/README.md](docs/service-refactor/README.md)
 - Castboard 拆分与设计：[05-castboard-split.md](docs/service-refactor/05-castboard-split.md)

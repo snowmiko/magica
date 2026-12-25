@@ -163,7 +163,7 @@ packages/imp/lark
    - 回调逻辑/消息行为回归。
 3. 只运行 imp 相关和 Lark 相关测试；不让其他包的测试因 API 变更而受影响。
 4. 代码完成后报告用户，等待用户重启 web profile。
-5. 重启后按 `packages/imp/lark/docs` 的既有测试文档执行从头全量 Lark 回归；该阶段再报告实际结果。
+5. 重启后按 `docs/e2e/lark` 的既有测试文档执行从头全量 Lark 回归；该阶段再报告实际结果。
 
 ## 6. 风险与注意
 

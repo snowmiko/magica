@@ -50,6 +50,8 @@ Desktop.ini
 /docs/*
 !/docs/super-imp/
 !/docs/super-imp/**
+!/docs/e2e/
+!/docs/e2e/**
 /dsh-magica-im/
 /dsh-magica-index/
 .*/
