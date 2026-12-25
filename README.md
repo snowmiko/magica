@@ -4,6 +4,8 @@
 
 madoka 是围绕 [DSH](https://github.com/deepseek-ai)（DeepSeek Harness）构建的一套协同插件集合。
 
+代码仓库：[snowmiko/magica](https://github.com/snowmiko/magica)
+
 它要解决的核心问题，不是「再做一个看板」，也不是「再接一个聊天机器人」，而是：
 
 > **模型会话已经能干越来越多的事，但产生的文件、评论和数据流也在爆炸式增长。如果每一步都等人逐条审核，人就会成为整个循环里最慢、最同步的卡点。**
@@ -65,7 +67,7 @@ imp 助手是一个**有自己库、身份和任务树的抽象助手**：
 
 **已经落地（imp 抽象助手）**：
 
-- `imp` 抽象助手契约与 `castboard` 宿主；
+- `imp` 助手宿主（`magicaImp`）、`imp-contract` 契约与 `castboard` 控制面；
 - 主 issue / 子 issue / 评论 / 交互 / 验收链路；
 - 主助手只读、派子 issue、子 issue 权限申请与提问回传；
 - 用户提问/审批卡片的推送与回答；
@@ -133,13 +135,12 @@ imp 助手是一个**有自己库、身份和任务树的抽象助手**：
       ┌──────────────────────────────────────────────────────────────┐
       │  控制面  castboard                                            │
       │  router（协议转换）/ 租约 / 调度 / 重试 / 验收策略             │
-      │  助手宿主：ctx.provide('imp', …)                                │
       └───────┬───────────────────────────────┬──────────────────────┘
-              │ 建卡或直连                     │ 抽象助手 imp
+              │ 建卡或直连                     │ 任务 / 评论 / 交互
               ▼                               ▼
       ┌───────────────────────┐      ┌───────────────────────────────┐
-      │ 执行面                 │      │ 智能面  imp                    │
-      │ agent-dsh / 其它执行者 │      │ 助手库 persona/memory/skills   │
+      │ 执行面                 │      │ 智能面  imp host               │
+      │ agent-dsh / 其它执行者 │      │ magicaImp：助手库 / 通道 / 馆长 │
       │ （spellbook 契约）     │      │ ×N 个助手 × 蒸馏馆长           │
       └───────────────────────┘      └───────────────────────────────┘
 ```
@@ -149,9 +150,9 @@ imp 助手是一个**有自己库、身份和任务树的抽象助手**：
 | 事件面 | 「发生了什么、谁该看到」 | `teamwork` |
 | 控制面 | 「谁执行、何时执行、失败了怎么办」 | `castboard` |
 | 执行面 | 「真的跑起来」 | `agent-dsh`（+ `spellbook` 的 `AgentExecutor` 契约） |
-| 智能面 | 「记住、学会、下次更好」；过滤与拆解过程 | `imp`（契约）+ `castboard`（宿主与馆长） |
+| 智能面 | 「记住、学会、下次更好」；过滤与拆解过程 | `imp` 宿主 + `imp-contract`（+ `imp-lark` 接入） |
 
-外围还有三个角色：`imp-lark` 把飞书接成助手入口，`rune` 按工作区开关工具与技能，`pwa` 提供桌面壳。
+外围还有 `imp-lark` 把飞书接成助手入口，`pwa` 提供独立桌面壳；`rune` / `index` 是不在当前 workspace 的历史独立包。
 
 ---
 
@@ -162,7 +163,7 @@ imp 助手是一个**有自己库、身份和任务树的抽象助手**：
 | **多系统** | 每个外部系统都是一个事件源，事件统一成 issue，结果回写到源系统 | `teamwork` + `source` 字典 |
 | **多实例** | 多台机器 / 多个工作区 / 多个 DSH 进程共享一份台账，可互相派活 | `teamwork` 设备表 + `castboard` 租约与 runtime |
 | **多人** | 账号、项目、成员、可见性、验收归属；谁派的活、谁答的审批都可追溯 | `teamwork` 账号与项目模型 |
-| **多助手** | imp 抽象助手已落地；超级助手 / 领域场景助手是带入业务后的 imp 封装实现；多助手协同框架仍是下一步 | `imp` 契约 + `castboard` 宿主 + 蒸馏馆长 |
+| **多助手** | imp 助手已落地；超级助手 / 领域场景助手是带入业务后的 imp 封装实现；多助手协同框架仍是下一步 | `imp` 宿主 + `imp-contract` + 蒸馏馆长 |
 
 它们不是四套东西，而是**同一份台账的四个视角**：一张 issue 上同时写着「来自哪个系统、在哪台机器上跑、谁验收、哪个助手在跟这段对话」。
 
@@ -209,24 +210,24 @@ imp 助手是一个**有自己库、身份和任务树的抽象助手**：
 
 二者的共同点：
 
-- 运行时仍然是 imp 抽象助手 + castboard 宿主，**不新增第二套助手运行时**；
+- 运行时仍然是 imp 助手宿主，**不新增第二套助手运行时**；
 - 仍然使用同一套 `apps / tracks / messages / interactions / templates / distillChannels` 能力面；
 - 仍然受同一套权限边界与共享台账约束；
 - 区别只在“带入了什么业务”：人格、技能、工具、通道、模板和编排配置。
 
-### 1. 抽象助手：一个契约 + 一个宿主
+### 1. 抽象助手：契约 + 独立宿主
 
 ```
-你的场景插件 ──import type──▶ imp（契约，只有类型与常量）
+你的场景插件 ──import type──▶ imp-contract（契约，类型与常量）
        │                              ▲
-       └── ctx.get('imp') ────────────┘ implements：castboard（宿主）
+       └── ctx.magicaImp ─────────────┘ implements：imp host
 ```
 
-- [`imp`](dsh-magica-imp/) **没有任何运行时实现**：`lib/index.js` 是空模块，
-  契约全在类型里，唯一的运行时导出是握手号 `IMP_SDK_VERSION`；
-- [`castboard`](dsh-magica-castboard/) 通过 `ctx.provide('imp', …)` 提供能力面：
-  `apps` / `tracks` / `messages` / `interactions` / `templates` / `distillChannels`；
-- 接入方（`imp-lark`，或后续的 QQ / 微信 / 钉钉 / 内部工单桥）只依赖类型，
+- [`imp`](packages/imp/host/) 是助手宿主，通过 `ctx.provide('magicaImp', …)` 提供能力面：
+  `apps` / `tracks` / `messages` / `interactions` / `templates` / `channels` / `integrations` / `contexts`；
+- [`imp-contract`](packages/imp/contract/) 只放 service 定义与共享类型，
+  接入方不直接 import 实现；
+- 接入方（`imp-lark`，或后续的 QQ / 微信 / 钉钉 / 内部工单桥）通过 `magicaImp` 服务协作，
   宿主不在就降级，绝不抛错。
 
 **一个助手 = 一个库目录 + 平台侧身份**。库就是它的全部记忆：
@@ -259,7 +260,7 @@ $DSH_HOME/storages/imp/partner/<appId>/
 | **模板** | 一个平台一个 `label`，定义名字、描述、默认人格 | `templates.publish({ templateId, label, name, persona, channels })` |
 | **人格骨架** | 建助手时落 `persona/*.md`；不填就留**空文件**给用户自己写 | `apps.create({ persona })` |
 | **自定义通道** | 声明这类助手额外维护哪些库路径、模板文件、蒸馏指引 | `distillChannels.register({ id, targets, guidance, templates, summary, renderContext, renderProtocol, toolHint })` |
-| **工具面** | 它该有哪些工具/技能（可按工作区开关） | [`rune`](dsh-magica-rune/) |
+| **工具面** | 它该有哪些工具/技能（由 DSH tools 与助手/插件能力面控制） | `rune` 是不在当前 workspace 的历史独立包 |
 
 举例，三种领域场景助手可以共存于一个宿主：
 
@@ -320,7 +321,7 @@ $DSH_HOME/storages/imp/partner/<appId>/
 ### 5. 多助手的基础能力：共享台账与能力分工
 
 - **同一份台账**：A 助手建的 issue，B 助手能看到（取决于项目可见性），也能接着干；
-- **能力可以分工**：文档助手只拿文档类工具、运维助手只拿终端类工具（`rune` 按工作区开关）；
+- **能力可以分工**：文档助手只拿文档类工具、运维助手只拿终端类工具（由 DSH 工具权限与助手配置控制）；
 - **人是最终权威**：人格底座、验收结论、审批答案都归人；助手只能往库里写它被允许写的路径。
 
 这些是 imp 抽象助手/宿主已经提供的基础能力；让多个业务封装助手按角色组成团队、由超级助手统一调度的协同框架仍未实现（见下一节）。
@@ -373,7 +374,7 @@ $DSH_HOME/storages/imp/partner/<appId>/
 | 助手之间的通信 | 评论作为上下文总线（append-only、跨会话、跨实例） |
 | 角色化（设计 / 开发 / 测试） | 每个助手一套独立库：persona / memory / skills（`imp`） |
 | 提问与审批 | `interactions` + 评论控制协议（`requested` / `answered`） |
-| 权限隔离 | `rune` 按助手工作区开关工具；子 issue 显式权限 |
+| 权限隔离 | DSH 工具权限 / 子 issue 显式权限 |
 | 多实例 | `teamwork` 设备表 + 跨机派活 + runtime 直连 |
 | 过滤与升级 | 超级助手处理常规问题；`ask_user_question` 只把关键问题推给人 |
 
@@ -396,7 +397,7 @@ $DSH_HOME/storages/imp/partner/<appId>/
 |---|---|---|---|
 | [`dsh-magica-castboard`](packages/suite/) | 顶层 suite 安装包：带上 teamwork / spellbook / agent / imp / castboard 组件 | 插件/安装壳 | `0.2.1-alpha.12` |
 | [`dsh-magica-imp-lark`](packages/imp/lark/) | 飞书接入：单聊/群聊、附件、卡片交互 | 插件 | `0.2.1-alpha.12` |
-| [`dsh-magica-pwa`](packages/pwa/) | DSH Web 桌面壳 + 设置页；独立插件，不注册 Cordis 服务 | 插件 + 桌面壳 | `0.2.1-alpha.12` |
+| [`dsh-magica-pwa`](packages/pwa/) | DSH Web 桌面壳 + 壳内设置 tab；独立插件，不注册 Cordis 服务 | 插件 + 桌面壳 | `0.2.1-alpha.12` |
 | [`dsh-magica-agent-dsh`](packages/agent/dsh/) | 执行面：把 DSH 会话实现成 `AgentExecutor` | 插件 | `0.2.1-alpha.12` |
 | [`dsh-magica-imp`](packages/imp/host/) | IM 助手宿主、curator、gateway、设置页 | 插件 | `0.2.1-alpha.12` |
 | [`dsh-magica-castboard-host`](packages/castboard/host/) | 看板控制面：services、ledger、routes、本地生命周期 | host 服务 | `0.2.1-alpha.12` |
@@ -451,31 +452,23 @@ dsh plugin --profile web add @meiyukichan/dsh-magica-imp-lark    # Lark integrat
 dsh plugin --profile web add @meiyukichan/dsh-magica-pwa
 ```
 
-重启后设置页出现「Pwa 桌面」；桌面会有 `DeepSeek Harness Pwa.exe`，由它拉起 `dsh web` 并提供原生窗口。
-
-### 只要能力管理
-
-```bash
-dsh plugin --profile web add @meiyukichan/dsh-magica-rune
-```
-
-设置 → **能力管理**，按全局或单个工作区开关工具与技能；被禁用的项会同时从模型的工具清单与
-系统提示词里消失，运行期还有兜底拦截。
+重启后桌面会有 `DeepSeek Harness Pwa.exe`，由它拉起 `dsh web` 并提供原生窗口；标题栏 `⋯ → 设置` 是壳内设置 tab。
 
 ---
 
 ## 测试与文档
 
 - 飞书助手全链路测试手册：[lark-e2e-test-plan.md](packages/imp/lark/docs/lark-e2e-test-plan.md)
-- 2026-12-19 实机测试报告：[lark-e2e-test-report-2026-12-19.md](packages/imp/lark/docs/lark-e2e-test-report-2026-12-19.md)
+- 2026-12-25 实机测试报告：[lark-e2e-test-report-2026-12-25.md](packages/imp/lark/docs/lark-e2e-test-report-2026-12-25.md)
 - 发布流程与版本顺序：[release-process.md](docs/release-process.md)
 - Service 化重构方案（imp / host / client）：[service-refactor/README.md](docs/service-refactor/README.md)
 - Castboard 拆分与设计：[05-castboard-split.md](docs/service-refactor/05-castboard-split.md)
 - Suite 安装包与 imp 包拆分：[12-suite-installer-and-imp-packages.md](docs/service-refactor/12-suite-installer-and-imp-packages.md)
+- super-imp 设计文档：[super-imp/README.md](docs/super-imp/README.md)
 
 ## 各包一句话
 
-- **castboard** — 顶层 suite 安装包 + 看板/助手宿主（host / client 拆分）。五个机制：issue 是事件源、
+- **castboard** — 顶层 suite 安装包；看板控制面/客户端拆到 castboard-host / castboard-client，契约在 castboard-contract。五个机制：issue 是事件源、
   router 是协议转换器、评论是上下文总线、interaction 是非阻塞事件、runtime 是跨实例直连 RPC。
 - **imp** — IM 助手宿主（curator / gateway / 设置页）；类型契约在 `imp-contract`。
 - **imp-lark** — 飞书接入。
@@ -483,7 +476,7 @@ dsh plugin --profile web add @meiyukichan/dsh-magica-rune
 - **agent-dsh** — 执行面：把一张卡片变成一次 DSH 会话，写执行报告、回传结论。
 - **spellbook** — 拆为 contract + toolkit / event-log / agent-executor 运行时插件，不再是单包 SDK。
 - **rune** — 能力管理：按工作区开关工具与技能；当前不在 `packages/` workspace。
-- **pwa** — DSH Web 的桌面壳与窗口设置；独立插件，不注册 Cordis 服务。
+- **pwa** — DSH Web 的桌面壳与壳内设置 tab；独立插件，不注册 Cordis 服务。
 
 ---
 
