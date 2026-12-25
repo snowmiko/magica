@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "PWA Desktop",
+    "description": "Rust desktop shell that wraps dsh web in a native window; title bar, port, logos, launch command, and GitHub link are managed in the shell's Settings tab."
+  }
+}

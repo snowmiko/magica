@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-magica-castboard-host
+      name: '@meiyukichan/dsh-magica-castboard-host'

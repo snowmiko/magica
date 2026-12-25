@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="__THEME__" style="--pwa-bar-bg: __BAR_BG__"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设置</title>
+<style>
+	/* Keep in sync with downloads.html: the shell's local pages cannot access DSH CSS. */
+	:root {
+		--pwa-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+			"Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+		--pwa-radius-xs: 4px;
+		--pwa-radius-sm: 8px;
+		--pwa-radius-md: 12px;
+		--pwa-radius-lg: 16px;
+		--pwa-radius-pill: 999px;
+	}
+	:root[data-theme="light"] {
+		color-scheme: light;
+		--pwa-bar-bg: #ffffff;
+		--pwa-bg-base: var(--pwa-bar-bg);
+		--pwa-bg-layer-1: color-mix(in srgb, black 3%, var(--pwa-bar-bg));
+		--pwa-bg-layer-2: color-mix(in srgb, black 6%, var(--pwa-bar-bg));
+		--pwa-bg-layer-3: color-mix(in srgb, black 9%, var(--pwa-bar-bg));
+		--pwa-bg-overlay: rgb(233, 236, 242);
+		--pwa-label-primary: rgb(15, 17, 21);
+		--pwa-label-secondary: rgb(97, 102, 107);
+		--pwa-label-tertiary: rgb(129, 133, 140);
+		--pwa-border-l1: rgba(0, 0, 0, .04);
+		--pwa-border-l2: rgba(0, 0, 0, .08);
+		--pwa-border-l3: rgba(0, 0, 0, .12);
+		--pwa-border-l4: rgba(0, 0, 0, .16);
+		--pwa-interactive-hover: rgba(38, 49, 72, .06);
+		--pwa-interactive-active: rgba(38, 49, 72, .1);
+		--pwa-brand-primary: rgb(15, 17, 21);
+		--pwa-state-success: rgb(34, 197, 94);
+		--pwa-state-error: rgb(236, 19, 19);
+		--pwa-link: rgb(65, 118, 230);
+		--pwa-scrollbar: rgba(38, 49, 72, .18);
+	}
+	:root[data-theme="dark"] {
+		color-scheme: dark;
+		--pwa-bar-bg: #16181d;
+		--pwa-bg-base: var(--pwa-bar-bg);
+		--pwa-bg-layer-1: color-mix(in srgb, white 5%, var(--pwa-bar-bg));
+		--pwa-bg-layer-2: color-mix(in srgb, white 8%, var(--pwa-bar-bg));
+		--pwa-bg-layer-3: color-mix(in srgb, white 11%, var(--pwa-bar-bg));
+		--pwa-bg-overlay: rgb(97, 102, 107);
+		--pwa-label-primary: rgb(249, 250, 251);
+		--pwa-label-secondary: rgb(207, 211, 214);
+		--pwa-label-tertiary: rgb(173, 178, 184);
+		--pwa-border-l1: rgba(255, 255, 255, .05);
+		--pwa-border-l2: rgba(255, 255, 255, .08);
+		--pwa-border-l3: rgba(255, 255, 255, .12);
+		--pwa-border-l4: rgba(255, 255, 255, .16);
+		--pwa-interactive-hover: rgba(255, 255, 255, .07);
+		--pwa-interactive-active: rgba(255, 255, 255, .12);
+		--pwa-brand-primary: rgb(249, 250, 251);
+		--pwa-state-success: rgb(34, 197, 94);
+		--pwa-state-error: rgb(242, 90, 90);
+		--pwa-link: rgb(122, 170, 255);
+		--pwa-scrollbar: rgba(255, 255, 255, .18);
+	}
+
+	* { box-sizing: border-box; }
+	html, body { min-height: 100%; }
+	html { background: var(--pwa-bg-base); scrollbar-color: var(--pwa-scrollbar) transparent; }
+	body { margin: 0; background: var(--pwa-bg-base); color: var(--pwa-label-primary);
+		font: 13px/1.5 var(--pwa-font); -webkit-font-smoothing: antialiased; }
+	::-webkit-scrollbar { width: 10px; height: 10px; }
+	::-webkit-scrollbar-track { background: transparent; }
+	::-webkit-scrollbar-thumb { background: var(--pwa-scrollbar); border-radius: 999px; border: 2px solid transparent;
+		background-clip: content-box; }
+	::selection { background: var(--pwa-bg-overlay); }
+
+	.app { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 32px;
+		max-width: 1080px; margin: 0 auto; padding: 26px 28px 40px; }
+	.side { position: sticky; top: 24px; align-self: start; display: flex; flex-direction: column;
+		gap: 4px; padding-top: 4px; }
+	.nav-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 12px;
+		border: 0; border-radius: var(--pwa-radius-md); background: transparent; color: var(--pwa-label-secondary);
+		font: inherit; font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap;
+		cursor: default; transition: background-color 120ms ease, color 120ms ease; }
+	.nav-item:hover { background: var(--pwa-interactive-hover); color: var(--pwa-label-primary); }
+	.nav-item:focus-visible { outline: 2px solid var(--pwa-link); outline-offset: 1px; }
+	.nav-item[aria-selected="true"] { background: var(--pwa-bg-layer-2); color: var(--pwa-label-primary); }
+	.nav-item svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor;
+		stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+	.nav-item .github-icon { fill: currentColor; stroke: none; }
+
+	.main { min-width: 0; }
+	.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+	h1 { margin: 0 0 4px; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em;
+		color: var(--pwa-label-primary); }
+	.section-desc { margin: 0; color: var(--pwa-label-tertiary); font-size: 12px; }
+	.head-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; padding-top: 2px; }
+
+	button { font: inherit; }
+	.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px;
+		padding: 0 10px; border-radius: var(--pwa-radius-md); border: .5px solid var(--pwa-border-l2);
+		background: var(--pwa-bg-layer-2); color: var(--pwa-label-primary); font-size: 12.5px;
+		line-height: 1; white-space: nowrap; cursor: default;
+		transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+	.btn:hover { background: var(--pwa-interactive-hover); border-color: var(--pwa-border-l3); }
+	.btn:active { background: var(--pwa-interactive-active); }
+	.btn:focus-visible { outline: 2px solid var(--pwa-link); outline-offset: 1px; }
+	.btn.primary { background: var(--pwa-brand-primary); color: var(--pwa-bg-base); border-color: transparent; }
+	.btn.primary:hover { background: var(--pwa-brand-primary); border-color: var(--pwa-border-l3); }
+	.btn:disabled { opacity: .38; cursor: default; }
+
+	.tab-panel[hidden] { display: none; }
+	.rows { display: flex; flex-direction: column; background: var(--pwa-bg-layer-1);
+		border: .5px solid var(--pwa-border-l2); border-radius: var(--pwa-radius-md);
+		overflow: hidden; }
+	.row { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 9px 14px; }
+	.row + .row { border-top: .5px solid var(--pwa-border-l2); }
+	.row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+	.row-name { font-size: 13.5px; font-weight: 600; color: var(--pwa-label-primary); }
+	.row-desc { font-size: 12px; color: var(--pwa-label-tertiary); }
+	.control { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+	.unit { color: var(--pwa-label-tertiary); font-size: 12px; }
+	input { height: 30px; padding: 0 9px; border: .5px solid var(--pwa-border-l3);
+		border-radius: var(--pwa-radius-sm); background: var(--pwa-bg-layer-2);
+		color: var(--pwa-label-primary); font: inherit; font-size: 12.5px; outline: none; }
+	input:hover { border-color: var(--pwa-border-l4); }
+	input:focus { border-color: var(--pwa-link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pwa-link) 16%, transparent); }
+	input[type=number] { width: 92px; font-variant-numeric: tabular-nums; }
+	input.wide { width: min(360px, 48vw); }
+	.status { margin: 0; font-size: 12px; color: var(--pwa-label-tertiary); }
+	.status[data-error="true"] { color: var(--pwa-state-error); }
+	.status[data-ok="true"] { color: var(--pwa-state-success); }
+
+	@media (max-width: 720px) {
+		.app { grid-template-columns: 1fr; gap: 18px; padding: 18px 16px 32px; }
+		.side { position: static; flex-direction: row; overflow-x: auto; padding-top: 0; }
+		.nav-item { width: auto; flex: 0 0 auto; }
+		.head { flex-wrap: wrap; }
+		.row { align-items: flex-start; flex-direction: column; gap: 8px; }
+		.control { width: 100%; }
+		input.wide { width: 100%; }
+	}
+</style>
+</head><body>
+<div class="app">
+	<nav class="side" role="tablist" aria-label="设置分类">
+		<button class="nav-item" type="button" role="tab" id="tab-general" aria-controls="panel-general" aria-selected="true" data-tab="general">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.2-2-3.5-2.3 1a7.8 7.8 0 0 0-2.6-1.5L14 2.8h-4l-.5 2.5a7.8 7.8 0 0 0-2.6 1.5l-2.3-1-2 3.5 2 1.2a7.6 7.6 0 0 0 0 3l-2 1.2 2 3.5 2.3-1a7.8 7.8 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.8 7.8 0 0 0 2.6-1.5l2.3 1 2-3.5z"/></svg>
+			通用设置
+		</button>
+		<button class="nav-item" type="button" role="tab" id="tab-appearance" aria-controls="panel-appearance" aria-selected="false" data-tab="appearance">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.8 2.8 0 0 0 0-5.6H12a2 2 0 0 1 0-4h3.2A5.8 5.8 0 0 0 21 5.6 2.6 2.6 0 0 0 18.4 3z"/><circle cx="7.5" cy="10" r=".8"/><circle cx="10" cy="6.8" r=".8"/><circle cx="14.2" cy="6.8" r=".8"/><circle cx="16.6" cy="9.5" r=".8"/></svg>
+			外观
+		</button>
+		<button class="nav-item" type="button" role="tab" id="tab-startup" aria-controls="panel-startup" aria-selected="false" data-tab="startup">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.8l5 3.2-5 3.2z"/></svg>
+			启动
+		</button>
+		<button class="nav-item" type="button" role="tab" id="tab-github" aria-controls="panel-github" aria-selected="false" data-tab="github">
+			<svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .6a7.4 7.4 0 0 0-2.3 14.4c.4.1.5-.1.5-.3v-1.2c-2 .4-2.5-.5-2.7-1-.1-.3-.6-1-1-1.2-.3-.2-.8-.6 0-.6.7 0 1.2.7 1.4 1 .8 1.3 2 .9 2.5.7.1-.6.3-1 .6-1.2-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.8-2.2-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.6 7.6 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.5 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.2 0 3.1-1.9 3.8-3.7 4 .3.3.6.8.6 1.6v2c0 .2.1.4.5.3A7.4 7.4 0 0 0 8 .6z"/></svg>
+			GitHub
+		</button>
+	</nav>
+
+	<main class="main">
+		<header class="head">
+			<div>
+				<h1 id="section-title">通用设置</h1>
+				<p id="section-desc" class="section-desc">桌面壳的标题栏与端口配置；保存后重启 DeepSeek Harness Pwa 生效。</p>
+			</div>
+			<div class="head-actions">
+				<p id="status" class="status" role="status" aria-live="polite">读取中…</p>
+				<button id="save" class="btn primary" type="submit" form="form">保存</button>
+			</div>
+		</header>
+
+		<form id="form" novalidate>
+			<section class="tab-panel" id="panel-general" role="tabpanel" aria-labelledby="tab-general">
+				<div class="rows">
+					<label class="row">
+						<span class="row-main">
+							<span class="row-name">标题栏高度</span>
+							<span class="row-desc">21 ~ 64 px</span>
+						</span>
+						<span class="control">
+							<input id="barHeight" name="barHeight" type="number" min="21" max="64" step="1" required>
+							<span class="unit">px</span>
+						</span>
+					</label>
+					<label class="row">
+						<span class="row-main">
+							<span class="row-name">端口</span>
+							<span class="row-desc">dsh web 使用的端口</span>
+						</span>
+						<span class="control">
+							<input id="port" name="port" type="number" min="1" max="65535" step="1" required>
+						</span>
+					</label>
+				</div>
+			</section>
+
+			<section class="tab-panel" id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance" hidden>
+				<div class="rows">
+					<label class="row">
+						<span class="row-main">
+							<span class="row-name">Logo（浅色）</span>
+							<span class="row-desc">留空使用内置鲸鱼</span>
+						</span>
+						<span class="control">
+							<input id="logoLight" name="logoLight" class="wide" type="text" autocomplete="off" spellcheck="false">
+						</span>
+					</label>
+					<label class="row">
+						<span class="row-main">
+							<span class="row-name">Logo（深色）</span>
+							<span class="row-desc">留空使用内置鲸鱼</span>
+						</span>
+						<span class="control">
+							<input id="logoDark" name="logoDark" class="wide" type="text" autocomplete="off" spellcheck="false">
+						</span>
+					</label>
+				</div>
+			</section>
+
+			<section class="tab-panel" id="panel-startup" role="tabpanel" aria-labelledby="tab-startup" hidden>
+				<div class="rows">
+					<label class="row">
+						<span class="row-main">
+							<span class="row-name">启动命令</span>
+							<span class="row-desc">留空使用默认命令</span>
+						</span>
+						<span class="control">
+							<input id="launchCommand" name="launchCommand" class="wide" type="text" autocomplete="off" spellcheck="false"
+								placeholder="dsh web --port 3080 --no-open">
+						</span>
+					</label>
+				</div>
+			</section>
+
+			<section class="tab-panel" id="panel-github" role="tabpanel" aria-labelledby="tab-github" hidden>
+				<div class="rows">
+					<label class="row">
+						<span class="row-main">
+							<span class="row-name">GitHub 链接</span>
+							<span class="row-desc">标题栏 GitHub 按钮和菜单打开这个地址；保存后重启桌面壳生效</span>
+						</span>
+						<span class="control">
+							<input id="githubUrl" name="githubUrl" class="wide" type="url" autocomplete="off" spellcheck="false"
+								placeholder="https://github.com/snowmiko/magica.git">
+						</span>
+					</label>
+				</div>
+			</section>
+		</form>
+	</main>
+</div>
+<script>
+(function () {
+	var form = document.getElementById('form');
+	var statusEl = document.getElementById('status');
+	var saveBtn = document.getElementById('save');
+	var titleEl = document.getElementById('section-title');
+	var descEl = document.getElementById('section-desc');
+	var fields = ['barHeight', 'port', 'logoLight', 'logoDark', 'launchCommand', 'githubUrl'];
+	var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
+	var meta = {
+		general: {
+			title: '通用设置',
+			desc: '桌面壳的标题栏与端口配置；保存后重启 DeepSeek Harness Pwa 生效。'
+		},
+		appearance: {
+			title: '外观',
+			desc: '自定义浅色 / 深色主题下标题栏左上角的 Logo；留空使用内置鲸鱼。'
+		},
+		startup: {
+			title: '启动',
+			desc: 'dsh web 的启动命令；留空使用默认命令。'
+		},
+		github: {
+			title: 'GitHub',
+			desc: '标题栏 GitHub 按钮和菜单打开的地址；保存后重启桌面壳生效。'
+		}
+	};
+	var saving = false;
+
+	function applyTheme(mode, barBg) {
+		var theme = mode === 'light' ? 'light' : 'dark';
+		if (document.documentElement.dataset.theme !== theme) {
+			document.documentElement.dataset.theme = theme;
+		}
+		document.documentElement.style.colorScheme = theme;
+		if (barBg) document.documentElement.style.setProperty('--pwa-bar-bg', barBg);
+	}
+	window.__theme = applyTheme;
+
+	function selectTab(id) {
+		if (!meta[id]) return;
+		tabs.forEach(function (tab) {
+			var active = tab.getAttribute('data-tab') === id;
+			tab.setAttribute('aria-selected', active ? 'true' : 'false');
+		});
+		Array.prototype.slice.call(document.querySelectorAll('.tab-panel')).forEach(function (panel) {
+			panel.hidden = panel.id !== 'panel-' + id;
+		});
+		titleEl.textContent = meta[id].title;
+		descEl.textContent = meta[id].desc;
+	}
+
+	function setStatus(text, kind) {
+		statusEl.textContent = text;
+		if (kind === 'error') statusEl.dataset.error = 'true';
+		else delete statusEl.dataset.error;
+		if (kind === 'ok') statusEl.dataset.ok = 'true';
+		else delete statusEl.dataset.ok;
+	}
+
+	function selectTabForError(message) {
+		if (message.indexOf('GitHub') !== -1) selectTab('github');
+		else if (message.indexOf('Logo') !== -1) selectTab('appearance');
+		else if (message.indexOf('启动命令') !== -1) selectTab('startup');
+		else selectTab('general');
+	}
+
+	function fill(data) {
+		document.getElementById('barHeight').value = data.barHeight;
+		document.getElementById('port').value = data.port;
+		document.getElementById('logoLight').value = data.logoLight || '';
+		document.getElementById('logoDark').value = data.logoDark || '';
+		document.getElementById('launchCommand').value = data.launchCommand || '';
+		document.getElementById('githubUrl').value = data.githubUrl || '';
+	}
+
+	function payload() {
+		var data = {};
+		fields.forEach(function (id) {
+			data[id] = document.getElementById(id).value;
+		});
+		data.barHeight = Number(data.barHeight);
+		data.port = Number(data.port);
+		return data;
+	}
+
+	async function readJson(response) {
+		var data = {};
+		try { data = await response.json(); } catch (error) {}
+		if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+		return data;
+	}
+
+	async function load() {
+		try {
+			var response = await fetch('/settings.json', { cache: 'no-store' });
+			fill(await readJson(response));
+			setStatus('', '');
+		} catch (error) {
+			setStatus('读取设置失败：' + (error && error.message ? error.message : error), 'error');
+		}
+	}
+
+	tabs.forEach(function (tab) {
+		tab.addEventListener('click', function () { selectTab(tab.getAttribute('data-tab')); });
+	});
+
+	form.addEventListener('submit', async function (event) {
+		event.preventDefault();
+		if (saving) return;
+		saving = true;
+		saveBtn.disabled = true;
+		setStatus('保存中…', '');
+		try {
+			var response = await fetch('/settings.json', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(payload())
+			});
+			fill(await readJson(response));
+			setStatus('已保存，重启桌面壳后生效', 'ok');
+		} catch (error) {
+			var message = error && error.message ? error.message : String(error);
+			selectTabForError(message);
+			setStatus('保存失败：' + message, 'error');
+		} finally {
+			saving = false;
+			saveBtn.disabled = false;
+		}
+	});
+
+	form.addEventListener('input', function () { setStatus('', ''); });
+	load();
+})();
+</script>
+</body></html>

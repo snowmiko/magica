@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-magica-teamwork-auth
+      name: '@meiyukichan/dsh-magica-teamwork-auth'

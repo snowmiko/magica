@@ -1,0 +1,70 @@
+# ── Dependencies ───────────────────────────────────────
+node_modules/
+.pnpm-store/
+.pnpm-cache/
+.npm-cache/
+.pnpm-local/
+.yarn/
+.corepack
+
+# ── Build / cache ──────────────────────────────────────
+# Note: AGENTS.md requires build output under lib/.
+# This repo only publishes dsh-magica-rune; its lib/ is built by `prepare` / `prepublishOnly` and is not committed.
+dist/
+lib/
+lib-tests/
+*.tsbuildinfo
+.dts/
+.tmp/
+.turbo/
+.cache/
+*/docs/raw
+
+# ── Logs / debugging ───────────────────────────────────
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+coverage/
+.e2e
+/.e2e/
+*/e2e/
+
+# ── Local config / secrets ─────────────────────────────
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ── Editor ─────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# ── This repo only publishes dsh-magica-rune ───────────
+# These directories remain in the workspace (local development / other uses) but are NOT part of this repo.
+/docs/*
+!/docs/super-imp/
+!/docs/super-imp/**
+/dsh-magica-im/
+/dsh-magica-index/
+.*/
+# Local snapshots: kept on disk, never tracked.
+/.backup/
+/backup/
+tools/*.ps1
+
+# .github/ must stay tracked (CI workflows); the `.*/` rule above would otherwise ignore all dot-directories.
+!.github/
+!.github/workflows/
+!.github/workflows/**
+
+# PWA's local Rust cargo configs (mirror/static CRT, vendored wry target flags); exempt these dot-directories.
+!packages/pwa/rust/.cargo/
+!packages/pwa/rust/.cargo/config.toml
+!packages/pwa/rust/vendor/wry/.cargo/
+!packages/pwa/rust/vendor/wry/.cargo/config.toml

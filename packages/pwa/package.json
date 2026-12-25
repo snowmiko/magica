@@ -1,0 +1,70 @@
+{
+  "name": "@meiyukichan/dsh-magica-pwa",
+  "version": "0.2.1-alpha.11",
+  "type": "module",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "DSH Pwa 桌面壳：把 dsh web 包成原生桌面窗口；桌面配置由壳内设置页管理。",
+  "engines": {
+    "node": ">=22.5",
+    "pnpm": ">=11"
+  },
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "lib",
+    "build",
+    "cordis.patch.yml",
+    "locale",
+    "README.md",
+    "scripts/postinstall.mjs"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "node scripts/typecheck.mjs",
+    "test": "node --test --test-isolation=none \"tests/**/*.test.ts\"",
+    "clean": "node scripts/clean.mjs",
+    "prepare": "node -e \"process.exit(0)\"",
+    "postinstall": "node scripts/postinstall.mjs"
+  },
+  "dependencies": {
+    "@meiyukichan/dsh-magica-spellbook-contract": "workspace:*"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.4"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.5",
+    "@types/node": "^22.20.5",
+    "esbuild": "^0.25.10",
+    "typescript": "~5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Meiyukichan/madoka.git",
+    "directory": "packages/pwa"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "pwa",
+    "desktop"
+  ]
+}

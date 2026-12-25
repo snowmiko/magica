@@ -1,0 +1,17 @@
+# 只作用于这个 crate。
+#
+# 默认源（static.crates.io）在本机经代理只有 ~18 KB/s，而 wry + tao 会把 windows crate
+# 拉下来（单个包就近 10 MB），实际耗时以小时计。USTC 镜像实测 9.3 MB / 0.6 s。
+#
+# 想用官方源时删掉这个文件即可；它不影响仓库里的任何其他包。
+[source.crates-io]
+replace-with = "ustc"
+
+[source.ustc]
+registry = "sparse+https://mirrors.ustc.edu.cn/crates.io-index/"
+
+[net]
+git-fetch-with-cli = true
+# 静态链接 CRT：release 产物不带 vcruntime140.dll 这类依赖。
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

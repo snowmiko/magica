@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-magica-event-log
+      name: '@meiyukichan/dsh-magica-event-log'

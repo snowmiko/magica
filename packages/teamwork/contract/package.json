@@ -1,0 +1,40 @@
+{
+  "name": "@meiyukichan/dsh-magica-teamwork-contract",
+  "version": "0.2.1-alpha.11",
+  "type": "module",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Service definitions, protocol types, endpoint table, and shared config for madoka teamwork providers",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "import": "./lib/index.js",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs && tsc -p tsconfig.dts.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-isolation=none \"tests/**/*.test.ts\""
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.4"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.5",
+    "@types/node": "^22.20.5",
+    "esbuild": "^0.25.10",
+    "typescript": "~5.9.3"
+  }
+}

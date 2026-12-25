@@ -1,0 +1,13 @@
+packages:
+  - 'packages/*/*'
+  - 'packages/suite'
+  - 'packages/pwa'
+
+autoInstallPeers: false
+allowBuilds:
+  esbuild: false
+  koffi: false
+  protobufjs: true
+minimumReleaseAgeExclude:
+  - '@meiyukichan/dsh-magica-spellbook@0.2.1-alpha.10'
+  - '@meiyukichan/dsh-magica-teamwork@0.2.1-alpha.10'

@@ -1,0 +1,50 @@
+{
+  "name": "@meiyukichan/dsh-magica-toolkit",
+  "version": "0.2.1-alpha.11",
+  "type": "module",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Cordis provider for madoka path, HTTP routing, bounded outbound fetch, and workspace helpers",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "import": "./lib/index.js",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs && tsc -p tsconfig.dts.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-isolation=none \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@meiyukichan/dsh-magica-spellbook-contract": "workspace:*",
+    "undici": "^7.16.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.4"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.5",
+    "@types/node": "^22.20.5",
+    "esbuild": "^0.25.10",
+    "typescript": "~5.9.3"
+  }
+}

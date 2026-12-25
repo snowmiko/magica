@@ -1,0 +1,6 @@
+# dsh-magica-pwa bundle patch: insert the plugin row into the profile's row list.
+#
+# `name` must exactly match `name` in package.json; only the bare-package-name row mounts ./client.
+- insert:
+    - id: dsh-magica-pwa
+      name: '@meiyukichan/dsh-magica-pwa'

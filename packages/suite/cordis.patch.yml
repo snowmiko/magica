@@ -1,0 +1,27 @@
+# Madoka suite installer: one installation brings the full plugin set.
+# Component packages can still be installed or replaced individually.
+- insert:
+    - id: '@meiyukichan/dsh-magica-castboard'
+      name: '@meiyukichan/dsh-magica-castboard'
+    - id: dsh-magica-toolkit
+      name: '@meiyukichan/dsh-magica-toolkit'
+    - id: dsh-magica-event-log
+      name: '@meiyukichan/dsh-magica-event-log'
+    - id: agent-executor
+      name: '@meiyukichan/dsh-magica-agent-executor'
+    - id: dsh-magica-agent-dsh
+      name: '@meiyukichan/dsh-magica-agent-dsh'
+    - id: dsh-magica-teamwork-auth
+      name: '@meiyukichan/dsh-magica-teamwork-auth'
+    - id: dsh-magica-teamwork-sdk
+      name: '@meiyukichan/dsh-magica-teamwork-sdk'
+    - id: dsh-magica-teamwork-login
+      name: '@meiyukichan/dsh-magica-teamwork-login'
+    - id: dsh-magica-teamwork-client
+      name: '@meiyukichan/dsh-magica-teamwork-client'
+    - id: dsh-magica-imp
+      name: '@meiyukichan/dsh-magica-imp'
+    - id: dsh-magica-castboard-host
+      name: '@meiyukichan/dsh-magica-castboard-host'
+    - id: dsh-magica-castboard-client
+      name: '@meiyukichan/dsh-magica-castboard-client'

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Pwa 桌面",
+    "description": "把 dsh web 包成原生桌面窗口的 Rust 壳；标题栏、端口、Logo、启动命令与 GitHub 链接由桌面壳内的「设置」页管理。"
+  }
+}

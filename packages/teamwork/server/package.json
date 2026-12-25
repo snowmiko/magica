@@ -1,0 +1,44 @@
+{
+  "name": "@meiyukichan/dsh-magica-teamwork-server",
+  "version": "0.2.1-alpha.11",
+  "type": "module",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Local teamwork HTTP service (domain, inbound auth, routes, local lifecycle); started by teamwork-sdk in local mode",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "bin": {
+    "dsh-teamwork-server": "./lib/index.js"
+  },
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "import": "./lib/index.js",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs && tsc -p tsconfig.dts.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-isolation=none \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@meiyukichan/dsh-magica-teamwork-contract": "workspace:*",
+    "@meiyukichan/dsh-magica-teamwork-store": "workspace:*",
+    "fastify": "^5.12.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "esbuild": "^0.25.10",
+    "typescript": "~5.9.3"
+  }
+}

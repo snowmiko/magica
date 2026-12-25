@@ -1,0 +1,19 @@
+node_modules/
+lib/
+build/
+lib-tests/
+.pnpm-store/
+.pnpm-cache/
+.pnpm-local/
+.corepack/
+*.log
+*.tsbuildinfo
+*.js.map
+.DS_Store
+Thumbs.db
+
+# Rust desktop shell (local build artifacts and debugging material)
+rust/target/
+rust/.tmp-search/
+rust/.tmp/
+rust/.perf/

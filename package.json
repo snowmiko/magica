@@ -1,0 +1,17 @@
+{
+  "name": "@meiyukichan/madoka-root",
+  "version": "0.2.1-alpha.11",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.14.0",
+  "workspaces": [
+    "packages/*/*",
+    "packages/suite",
+    "packages/pwa"
+  ],
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck"
+  }
+}
