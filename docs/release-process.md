@@ -2,7 +2,7 @@
 
 > 适用：madoka 的 0.2.x **pnpm workspace** 发布。目标是把“版本号、workspace 依赖、npm 发布、验证、失败处理”做成可重复的 release playbook。
 >
-> 最近一次执行方案：**2026-12-25，`0.2.1-alpha.12`**。后续发布只替换版本号，流程不变。
+> 最近一次执行方案：**2026-12-28，`0.2.1-alpha.13`**。后续发布只替换版本号，流程不变。
 >
 > 旧流程（根目录独立包、`link:../dsh-magica-*`、发布前切 npm range、发布后恢复 link）已不适用于当前仓库。
 
@@ -12,8 +12,8 @@
 
 当前 workspace 共 20 个发布包。0.2.1 线统一使用同一个版本号：
 
-- 本轮目标：**`0.2.1-alpha.12`**
-- 下一轮统一递增为 `0.2.1-alpha.13`，不要每个包各自递增
+- 本轮目标：**`0.2.1-alpha.13`**
+- 下一轮统一递增为 `0.2.1-alpha.14`，不要每个包各自递增
 - 根包 `@meiyukichan/madoka-root` 是 `private`，不发布；其版本号与发布线保持一致
 - `rune`、`index` 不在当前 `packages/` workspace 内，不随本次 workspace 发布
 
@@ -49,7 +49,7 @@ npm view @meiyukichan/dsh-magica-pwa version
 npm view @meiyukichan/dsh-magica-castboard-host version
 ```
 
-说明：2026-12-21 发布时，前 15 个拆分包尚未在 npm 存在；`castboard`、`agent-dsh`、`imp`、`imp-lark`、`pwa` 已有 `0.2.1-alpha.10`。2026-12-25 全部 20 个包统一从 `0.2.1-alpha.11` 升级到 `0.2.1-alpha.12`。
+说明：2026-12-21 发布时，前 15 个拆分包尚未在 npm 存在；`castboard`、`agent-dsh`、`imp`、`imp-lark`、`pwa` 已有 `0.2.1-alpha.10`。2026-12-25 全部 20 个包统一从 `0.2.1-alpha.11` 升级到 `0.2.1-alpha.12`。2026-12-28 全部 20 个包统一从 `0.2.1-alpha.12` 升级到 `0.2.1-alpha.13`。
 
 ## 2. 依赖顺序
 
@@ -105,10 +105,11 @@ packages:
 发布机制：
 
 - **使用 `pnpm publish`，不要用 `npm publish`**；
-- pnpm 会在发布的 tarball 中把 `workspace:*` 改写成当前版本（如 `0.2.1-alpha.12`），但工作树里的 `package.json` 仍保持 `workspace:*`；
+- pnpm 会在发布的 tarball 中把 `workspace:*` 改写成当前版本（如 `0.2.1-alpha.13`），但工作树里的 `package.json` 仍保持 `workspace:*`；
 - 不需要、也不应该在发布前把依赖改成 `^版本` 或恢复成 `link:`；
 - 发布后 tag 直接打在 workspace 的 release 提交上即可；消费者从 npm 拿到的是具体版本依赖，从 Git 构建则走 workspace；
 - 发布前用 `pnpm pack` / `npm pack --dry-run` 检查 tarball，确认 `package.json` 内的依赖已经是具体版本，而不是 `workspace:*`。
+- **workspace 发布不需要依赖包先出现在 npm**：`pnpm publish` 打包时已把 `workspace:*` 改写为目标版本，registry 也不会校验依赖版本是否存在；只要按依赖顺序发布即可。消费者安装和发布后 `npm view` 验证才需要等 registry 传播完成。
 
 不要改内部依赖为手写 `link:`；本地开发由 workspace 自动解析。
 
@@ -180,7 +181,7 @@ pnpm --filter @meiyukichan/dsh-magica-castboard publish --access public --tag la
 发布前建议：
 
 - `pnpm --filter <package-name> pack --pack-destination <临时目录>`，检查 tarball 内的 `package.json`；
-- tarball 中内部依赖应为 `0.2.1-alpha.12`，不能是 `workspace:*`；
+- tarball 中内部依赖应为 `0.2.1-alpha.13`，不能是 `workspace:*`；
 - 确认 `lib/` 产物存在、没有 `*.js.map`（仓库已忽略 `lib/`，发布前需要先 build）；
 - PWA 还要先构建 Rust 壳：`pnpm --filter @meiyukichan/dsh-magica-pwa build`，确认 `build/DeepSeek Harness Pwa.exe` 在 tarball 内。该 build 默认会覆盖桌面上的 exe，构建前先关闭正在运行的桌面壳；发布/CI 可用 `DSH_PWA_SKIP_DESKTOP_COPY=1` 只构建包产物、暂不覆盖桌面；
 - 确认 package.json 版本与 Git tag 对应。
@@ -192,18 +193,18 @@ npm 发布后 registry 可能需要一段时间才在所有节点可见。**不�
 每个包发布后验证：
 
 ```powershell
-npm view @meiyukichan/dsh-magica-teamwork-sdk@0.2.1-alpha.12 version --prefer-online
+npm view @meiyukichan/dsh-magica-teamwork-sdk@0.2.1-alpha.13 version --prefer-online
 npm view @meiyukichan/dsh-magica-teamwork-sdk dist-tags --json
 ```
 
 依赖包的验证重点是：
 
 ```powershell
-npm view @meiyukichan/dsh-magica-castboard@0.2.1-alpha.12 dependencies --json
-npm view @meiyukichan/dsh-magica-imp-lark@0.2.1-alpha.12 dependencies --json
+npm view @meiyukichan/dsh-magica-castboard@0.2.1-alpha.13 dependencies --json
+npm view @meiyukichan/dsh-magica-imp-lark@0.2.1-alpha.13 dependencies --json
 ```
 
-预期：依赖里出现 `0.2.1-alpha.12`，不出现 `workspace:` 或 `link:`。
+预期：依赖里出现 `0.2.1-alpha.13`，不出现 `workspace:` 或 `link:`。
 
 若 `npm view` 暂时未返回：
 
@@ -221,29 +222,29 @@ npm view @meiyukichan/dsh-magica-imp-lark@0.2.1-alpha.12 dependencies --json
 
 ```powershell
 git status
-git tag v0.2.1-alpha.12
-git push origin v0.2.1-alpha.12
+git tag v0.2.1-alpha.13
+git push origin v0.2.1-alpha.13
 ```
 
 - 当前 workspace 发布**不需要**“发布后恢复 link 开发态”这一阶段；依赖始终是 `workspace:*`，由 pnpm 在发布 tarball 时改写；
 - tag 指向发布版本的 workspace 提交；
-- 若团队改为按包打 tag，使用包名 + 版本，例如 `@meiyukichan/dsh-magica-castboard@0.2.1-alpha.12`；
+- 若团队改为按包打 tag，使用包名 + 版本，例如 `@meiyukichan/dsh-magica-castboard@0.2.1-alpha.13`；
 - 发布完成后，把最终版本表同步回根 README 的“包地图”。
 
 ## 8. 失败处理
 
 - npm 版本号不可覆盖；**发布成功后不要重发同一版本**。
-- 若发布内容有错：发布下一个 alpha（例如 `0.2.1-alpha.12`），必要时对错误版本执行 `npm deprecate`；
+- 若发布内容有错：发布下一个 alpha（例如 `0.2.1-alpha.13`），必要时对错误版本执行 `npm deprecate`；
 - 若某个包在依赖顺序中失败：
   - 未成功发布：修复后重试；
   - 已成功发布但依赖未就绪：先确认依赖版本可解析，再继续上层包；
   - 不要为了绕过 registry 延迟而反复 `pnpm publish`。
-- 不要在依赖版本未可解析时发布上层包；发布前用 `npm view <pkg>@<version> dependencies` 复核。
+- 发布本身不校验 registry 中依赖是否已存在；但不要在依赖版本尚不可解析时让消费者安装/放过验证，先等传播完成。
 - 不要把 token 写进 Git、README、issue 或 shell 历史；泄露后立即在 npm 上 revoke 并轮换。
 
-## 9. 本次发布检查表（0.2.1-alpha.12）
+## 9. 本次发布检查表（0.2.1-alpha.13）
 
-- [x] workspace 20 个包版本已统一到 `0.2.1-alpha.12`
+- [x] workspace 20 个包版本已统一到 `0.2.1-alpha.13`
 - [x] `npm whoami` 成功；发布免 2FA 的 token 已配置（或准备好逐次浏览器确认）
 - [x] `pnpm -r build` / `pnpm -r typecheck` 通过（必要时 `pnpm -r test`）
 - [x] PWA 的 `build/DeepSeek Harness Pwa.exe` 已构建，Rust `cargo test` 通过
@@ -269,7 +270,7 @@ git push origin v0.2.1-alpha.12
   - [x] `imp-lark`
   - [x] `pwa`
   - [x] `castboard`
-- [x] 所有 `npm view ...@0.2.1-alpha.12 version` 和 `dependencies` 检查通过
+- [x] 所有 `npm view ...@0.2.1-alpha.13 version` 和 `dependencies` 检查通过
 - [x] Git tag / README 版本表同步
 
 ## 10. 历史记录
@@ -291,3 +292,10 @@ git push origin v0.2.1-alpha.12
 - 按第 2 节依赖顺序发布；所有 `dist-tags.latest` 均指向 `0.2.1-alpha.12`；suite / imp-lark / PWA 的发布依赖均为具体版本，无 `workspace:` / `link:`。
 - 发布前全量 build / typecheck / test 通过；PWA Rust `cargo test` 通过；tarball 已抽查依赖改写。
 - 发布准备提交：`6099700`；本记录随最终收尾提交打 tag `v0.2.1-alpha.12`。
+
+### 2026-12-28（0.2.1-alpha.13）
+
+- 20 个 workspace 包统一从 `0.2.1-alpha.12` 升级并发布。
+- 新增 teamwork `config.json` 的 `prefix` 可配置（默认 `/dsh-teamwork/v1`）；补齐 `agent-executor` 的 Cordis plugin id 为 `dsh-magica-agent-executor`。
+- 全量 build / typecheck / test 通过；custom prefix 全协议 E2E 通过（73/73 端点）；PWA Rust `cargo test` 通过；tarball 依赖检查通过。
+- 发布准备提交：`b952bdf`；本记录随最终收尾提交打 tag `v0.2.1-alpha.13`。
