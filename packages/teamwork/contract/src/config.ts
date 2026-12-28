@@ -18,7 +18,7 @@ import { homedir, networkInterfaces, type NetworkInterfaceInfo } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseDomain } from './domain.ts'
 
-/** Protocol prefix (hardcoded on the server; overridable via constructor argument) */
+/** Protocol prefix; overridable via `config.json` (`prefix`) or `teamworkBaseUrl({ prefix })` */
 export const DEFAULT_PREFIX = '/dsh-teamwork/v1'
 /** Server default port (`src/server/config.ts` DEFAULTS.port) */
 export const DEFAULT_SERVER_PORT = 3939
@@ -80,6 +80,8 @@ export interface TeamworkConfigFile {
   domain: string | null
   host: string | null
   port: number | null
+  /** Protocol/context path used by the local server and SDK (`prefix` in config.json). */
+  prefix: string
   localServiceRestart: boolean
   /** Automatic device reporting into teamwork; false disables all SDK-side auto-reporting. */
   deviceReport: boolean
@@ -108,7 +110,7 @@ export function readServerConfig(): TeamworkConfigFile {
     mtimeMs = statSync(path).mtimeMs
   } catch {
     configCache = null
-    return { remote: null, domain: null, host: null, port: null, localServiceRestart: false, deviceReport: true, tls: null }
+    return { remote: null, domain: null, host: null, port: null, prefix: DEFAULT_PREFIX, localServiceRestart: false, deviceReport: true, tls: null }
   }
   if (configCache !== null && configCache.path === path && configCache.mtimeMs === mtimeMs) {
     return configCache.value
@@ -118,6 +120,7 @@ export function readServerConfig(): TeamworkConfigFile {
     domain: null,
     host: null,
     port: null,
+    prefix: DEFAULT_PREFIX,
     localServiceRestart: false,
     deviceReport: true,
     tls: null,
@@ -137,11 +140,21 @@ export function readServerConfig(): TeamworkConfigFile {
         && typeof (tlsRaw as Record<string, unknown>)['rejectUnauthorized'] === 'boolean'
         ? { rejectUnauthorized: (tlsRaw as Record<string, unknown>)['rejectUnauthorized'] as boolean }
         : null
+      const prefixRaw = typeof raw['prefix'] === 'string' ? raw['prefix'] : ''
+      let prefix = DEFAULT_PREFIX
+      if (prefixRaw.trim() !== '') {
+        try {
+          prefix = normalizePrefix(prefixRaw)
+        } catch {
+          /* Invalid prefix → keep the default; the standalone server reports the config error loudly. */
+        }
+      }
       value = {
         remote: remoteText,
         domain: domainParts === null ? null : domainText,
         host: domainParts?.host ?? host,
         port: domainParts?.port ?? port,
+        prefix,
         localServiceRestart: raw['localServiceRestart'] === true,
         deviceReport: raw['deviceReport'] !== false,
         tls,
@@ -202,6 +215,27 @@ function withDomainProtocol(raw: string): string {
   return parts === null ? raw : `${parts.scheme}://${raw}`
 }
 
+/**
+ * Validate and normalize a protocol context path.
+ *
+ * The prefix is part of the contract: it must be an absolute path (not `/`) with no
+ * query/fragment/backslash/whitespace and no `.` / `..` segments.
+ */
+export function normalizePrefix(raw: string): string {
+  if (typeof raw !== 'string') throw new Error('prefix 必须是字符串')
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith('/')) throw new Error(`prefix 必须以 / 开头：${JSON.stringify(raw)}`)
+  const normalized = trimmed.replace(/\/+$/, '')
+  if (normalized === '') throw new Error('prefix 不能是根路径 /')
+  if (/[\\?#\s]/.test(normalized) || normalized.includes('//')) {
+    throw new Error(`prefix 不合法：${JSON.stringify(raw)}`)
+  }
+  if (normalized.split('/').some((segment) => segment === '.' || segment === '..')) {
+    throw new Error(`prefix 不能包含 . 或 .. 路径段：${JSON.stringify(raw)}`)
+  }
+  return normalized
+}
+
 /** Fill in the prefix and default port, and validate the prefix (the prefix is part of the contract; do not guess) */
 export function normalizeBaseUrl(raw: string, prefix: string = DEFAULT_PREFIX): BaseUrlResolution {
   const trimmed = raw.trim().replace(/\/+$/, '')
@@ -211,7 +245,12 @@ export function normalizeBaseUrl(raw: string, prefix: string = DEFAULT_PREFIX): 
   } catch {
     return { ok: false, reason: `baseUrl 不是合法 URL：${raw}`, value: raw }
   }
-  const normalizedPrefix = `/${prefix.replace(/^\/+/, '').replace(/\/+$/, '')}`
+  let normalizedPrefix: string
+  try {
+    normalizedPrefix = normalizePrefix(prefix)
+  } catch (err) {
+    return { ok: false, reason: (err as Error).message, value: raw }
+  }
   const forbidden = new Set(['0.0.0.0', '::', '[::]'])
   if (forbidden.has(url.hostname.toLowerCase())) {
     return { ok: false, reason: `domain 不能是 ${url.hostname}：请写 127.0.0.1:端口，或线上域名`, value: raw }
@@ -239,7 +278,8 @@ export function normalizeBaseUrl(raw: string, prefix: string = DEFAULT_PREFIX): 
  *         `<dataDir>/config.json` > `127.0.0.1:3939`
  */
 export function teamworkBaseUrl(options: BaseUrlOptions = {}): BaseUrlResolution {
-  const prefix = options.prefix ?? DEFAULT_PREFIX
+  const config = readServerConfig()
+  const prefix = options.prefix ?? config.prefix
   if (options.baseUrl !== undefined && options.baseUrl.trim() !== '') {
     return normalizeBaseUrl(options.baseUrl, prefix)
   }
@@ -259,7 +299,6 @@ export function teamworkBaseUrl(options: BaseUrlOptions = {}): BaseUrlResolution
     return normalizeBaseUrl(`${host}:${port}`, prefix)
   }
 
-  const config = readServerConfig()
   if (config.remote !== null) {
     return normalizeBaseUrl(config.remote, prefix)
   }

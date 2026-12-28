@@ -6,7 +6,7 @@ import { assertNoUnknownFields, int } from '../http/strict.ts'
 import { errors } from '@meiyukichan/dsh-magica-teamwork-store'
 
 export function registerProjectRoutes(app: FastifyInstance, ctx: AppContext): void {
-  const base = '/dsh-teamwork/v1/projects'
+  const base = `${ctx.config.prefix}/projects`
   const signed = { preHandler: authHook(ctx, 'signed') }
 
   app.get(base, signed, async (req) => ctx.projects.list(userOf(req), (req.query ?? {}) as Record<string, unknown>))

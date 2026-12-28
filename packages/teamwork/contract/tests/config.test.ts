@@ -46,6 +46,33 @@ test('shared config: TLS defaults to true and is configurable in config.json', (
   }
 })
 
+test('shared config: prefix configures the protocol context path', () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'dsh-teamwork-config-'))
+  try {
+    process.env.DSH_TEAMWORK_DATA = dataDir
+    delete process.env.DSH_TEAMWORK_URL
+    writeFileSync(join(dataDir, 'config.json'), JSON.stringify({
+      domain: '127.0.0.1:4010',
+      prefix: '/custom/teamwork/',
+    }), 'utf8')
+    resetEnvCache()
+
+    assert.equal(readServerConfig().prefix, '/custom/teamwork')
+    assert.deepEqual(teamworkBaseUrl(), { ok: true, value: 'http://127.0.0.1:4010/custom/teamwork' })
+    assert.deepEqual(teamworkBaseUrl({ prefix: '/override/v1' }), {
+      ok: true,
+      value: 'http://127.0.0.1:4010/override/v1',
+    })
+  } finally {
+    if (previousData === undefined) delete process.env.DSH_TEAMWORK_DATA
+    else process.env.DSH_TEAMWORK_DATA = previousData
+    if (previousUrl === undefined) delete process.env.DSH_TEAMWORK_URL
+    else process.env.DSH_TEAMWORK_URL = previousUrl
+    resetEnvCache()
+    rmSync(dataDir, { recursive: true, force: true })
+  }
+})
+
 test('shared config: tolerates a UTF-8 BOM and reads the remote field', () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'dsh-teamwork-config-'))
   try {

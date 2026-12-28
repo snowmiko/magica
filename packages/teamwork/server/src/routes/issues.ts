@@ -6,7 +6,7 @@ import { assertArrayBody, assertNoUnknownFields, int } from '../http/strict.ts'
 import { errors } from '@meiyukichan/dsh-magica-teamwork-store'
 
 export function registerIssueRoutes(app: FastifyInstance, ctx: AppContext): void {
-  const v1 = '/dsh-teamwork/v1'
+  const v1 = ctx.config.prefix
   const signed = { preHandler: authHook(ctx, 'signed') }
 
   /** C1 batch submit (atomic per batch) */

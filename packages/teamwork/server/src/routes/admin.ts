@@ -8,7 +8,7 @@ import { ENDPOINTS, PROTOCOL, SERVICE_VERSION } from '../context.ts'
 import { errors } from '@meiyukichan/dsh-magica-teamwork-store'
 
 export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void {
-  const v1 = '/dsh-teamwork/v1'
+  const v1 = ctx.config.prefix
 
   /** M1 health check (public; 503 while stopping) */
   app.get(`${v1}/health`, async (_req, reply) => {

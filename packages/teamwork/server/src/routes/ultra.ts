@@ -6,7 +6,7 @@ import { assertNoUnknownFields, int } from '../http/strict.ts'
 import { errors } from '@meiyukichan/dsh-magica-teamwork-store'
 
 export function registerUltraRoutes(app: FastifyInstance, ctx: AppContext): void {
-  const base = '/dsh-teamwork/v1'
+  const base = ctx.config.prefix
   const signed = { preHandler: authHook(ctx, 'signed') }
 
   app.post(`${base}/ultra/assistants/report`, signed, async (req) => {

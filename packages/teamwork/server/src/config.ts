@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isLoopbackHost } from './net.ts'
 import { join, resolve } from 'node:path'
-import { formatDomain, parseDomain } from '@meiyukichan/dsh-magica-teamwork-contract'
+import { DEFAULT_PREFIX, formatDomain, normalizePrefix, parseDomain } from '@meiyukichan/dsh-magica-teamwork-contract'
 
 export interface Config {
   host: string
@@ -17,6 +17,8 @@ export interface Config {
   /** Database file (= dataDir/teamwork.db) */
   dbPath: string
   tokenTtlSeconds: number
+  /** Protocol/context path (`prefix` in config.json; default /dsh-teamwork/v1). */
+  prefix: string
   maxUploadBytes: number
   shutdownGraceMs: number
   startTimeoutMs: number
@@ -63,6 +65,7 @@ interface RawConfig {
   maxUploadMb?: number
   shutdownGraceMs?: number
   startTimeoutMs?: number
+  prefix?: string
   domain?: string
   registration?: string
   privateMemberLimit?: number
@@ -132,7 +135,7 @@ function parseJsonc(text: string): unknown {
 
 const KNOWN_KEYS = new Set([
   'host', 'port', 'dataDir', 'tokenTtlDays', 'maxUploadMb', 'shutdownGraceMs', 'startTimeoutMs',
-  'domain', 'registration', 'privateMemberLimit', 'authCacheTtlMs', 'rateLimit', 'logLevel', 'logFile',
+  'domain', 'prefix', 'registration', 'privateMemberLimit', 'authCacheTtlMs', 'rateLimit', 'logLevel', 'logFile',
   'localServiceRestart', 'remote', 'deviceReport', 'tls',
 ])
 
@@ -251,6 +254,7 @@ function buildConfig(raw: RawConfig, source: Config['source']): Config {
   const tokenTtlDays = num(raw.tokenTtlDays, 'tokenTtlDays', DEFAULTS.tokenTtlDays, 1, 30)
   const host = str(raw.host, 'host', DEFAULTS.host)
   const port = num(raw.port, 'port', DEFAULTS.port, 0, 65535)
+  const prefix = normalizePrefix(str(raw.prefix, 'prefix', DEFAULT_PREFIX))
   const configuredDomain = raw.domain === undefined || raw.domain === '' ? null : String(raw.domain).trim()
   const parsedDomain = configuredDomain === null ? null : parseDomain(configuredDomain)
   if (configuredDomain !== null && parsedDomain === null) {
@@ -281,6 +285,7 @@ function buildConfig(raw: RawConfig, source: Config['source']): Config {
     domain,
     dataDir,
     dbPath: join(dataDir, 'teamwork.db'),
+    prefix,
     tokenTtlSeconds: Math.round(tokenTtlDays * 86400),
     maxUploadBytes: Math.round(num(raw.maxUploadMb, 'maxUploadMb', DEFAULTS.maxUploadMb, 1, 4096) * 1024 * 1024),
     shutdownGraceMs: num(raw.shutdownGraceMs, 'shutdownGraceMs', DEFAULTS.shutdownGraceMs, 0, 120_000),
@@ -319,4 +324,5 @@ export const HELP = `dsh-teamwork — 本地协作服务（issue / 项目 / 设�
   -v, --version                显示版本
 
 数据库不需要手动创建：首次启动会自动建库、建表并写入预置数据。
+配置文件 config.json 支持 prefix 指定协议上下文路径（默认 /dsh-teamwork/v1；本地 SDK 使用同一配置）。
 `

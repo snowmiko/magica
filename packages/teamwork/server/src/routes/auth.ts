@@ -7,6 +7,7 @@ import { errors } from '@meiyukichan/dsh-magica-teamwork-store'
 import type { AuthDevice, RequestHeaders } from '../auth/provider.ts'
 
 export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void {
+  const authBase = `${ctx.config.prefix}/auth`
   const limited = (req: FastifyRequest, accountId?: string): void => {
     const ipHit = ctx.rateLimiter.hit('ip', ipOf(req))
     if (ipHit.limited) throw errors.rateLimited(ipHit.retryAfterSeconds)
@@ -17,7 +18,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
   }
 
   /** A0 auth exchange: account + long-term credential → short-lived request headers (names are decided by the server) */
-  app.post('/dsh-teamwork/v1/auth/token', async (req, reply) => {
+  app.post(`${authBase}/token`, async (req, reply) => {
     const body = (req.body ?? {}) as Record<string, unknown>
     assertNoUnknownFields(body, ['accountId', 'accountToken', 'device'])
     if (typeof body.accountId !== 'string' || body.accountId === '') {
@@ -37,7 +38,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
   })
 
   /** A1 register (public + registration gate) */
-  app.post('/dsh-teamwork/v1/auth/register', async (req, reply) => {
+  app.post(`${authBase}/register`, async (req, reply) => {
     const body = (req.body ?? {}) as Record<string, unknown>
     assertNoUnknownFields(body, ['accountId', 'password', 'displayName'])
     limited(req, typeof body.accountId === 'string' ? body.accountId : undefined)
@@ -46,7 +47,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
   })
 
   /** A2 login */
-  app.post('/dsh-teamwork/v1/auth/login', async (req, reply) => {
+  app.post(`${authBase}/login`, async (req, reply) => {
     const body = (req.body ?? {}) as Record<string, unknown>
     assertNoUnknownFields(body, ['accountId', 'password'])
     limited(req, typeof body.accountId === 'string' ? body.accountId : undefined)
@@ -55,10 +56,10 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
   })
 
   /** A3 current account */
-  app.get('/dsh-teamwork/v1/auth/me', { preHandler: authHook(ctx, 'signed') }, async (req) => ctx.accounts.me(userOf(req)))
+  app.get(`${authBase}/me`, { preHandler: authHook(ctx, 'signed') }, async (req) => ctx.accounts.me(userOf(req)))
 
   /** A4 logout (semantics decided by AuthProvider; the local provider clears the auth cache) */
-  app.post('/dsh-teamwork/v1/auth/logout', { preHandler: authHook(ctx, 'signed') }, async (req, reply) => {
+  app.post(`${authBase}/logout`, { preHandler: authHook(ctx, 'signed') }, async (req, reply) => {
     const body = (req.body ?? {}) as Record<string, unknown>
     assertNoUnknownFields(body, ['allDevices'])
     if (body.allDevices === true) throw errors.notSupported('没有会话表，无法按设备踢人；要全踢请改密码')
@@ -67,7 +68,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
   })
 
   /** A5 change password (returns the new secret) */
-  app.put('/dsh-teamwork/v1/auth/password', { preHandler: authHook(ctx, 'signed') }, async (req) => {
+  app.put(`${authBase}/password`, { preHandler: authHook(ctx, 'signed') }, async (req) => {
     const body = (req.body ?? {}) as Record<string, unknown>
     assertNoUnknownFields(body, ['oldPassword', 'newPassword'])
     limited(req, userOf(req).accountId)
@@ -75,7 +76,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
   })
 
   /** A6 look up account (administrator) */
-  app.get('/dsh-teamwork/v1/auth/accounts', { preHandler: authHook(ctx, 'administrator') }, async (req) => {
+  app.get(`${authBase}/accounts`, { preHandler: authHook(ctx, 'administrator') }, async (req) => {
     const q = (req.query ?? {}) as Record<string, unknown>
     return ctx.accounts.lookup(q.accountId)
   })

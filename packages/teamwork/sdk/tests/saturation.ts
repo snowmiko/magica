@@ -116,11 +116,16 @@ interface Harness {
   close: () => Promise<void>
 }
 
-async function boot(targetUrl: string | undefined, verbose: boolean, useNewServer = false): Promise<Harness> {
+async function boot(targetUrl: string | undefined, verbose: boolean, useNewServer = false, prefix = '/dsh-teamwork/v1'): Promise<Harness> {
   if (targetUrl !== undefined && targetUrl !== '') {
     return { baseUrl: targetUrl, dataDir: '', close: async () => {} }
   }
   const dataDir = mkdtempSync(join(tmpdir(), 'dsh-teamwork-saturate-'))
+  if (useNewServer) {
+    writeFileSync(join(dataDir, 'config.json'), JSON.stringify({ prefix }, null, 2))
+  } else if (prefix !== '/dsh-teamwork/v1') {
+    throw new Error('legacy teamwork server does not support a custom config.json prefix')
+  }
   let server: any
   if (useNewServer) {
     const mod = await import('@meiyukichan/dsh-magica-teamwork-server')
@@ -131,9 +136,9 @@ async function boot(targetUrl: string | undefined, verbose: boolean, useNewServe
   server.app.server.on('request', (request: any) => {
     observe(String(request.method), String(request.url).split('?')[0])
   })
-  if (verbose) console.log(`  服务已启动：http://127.0.0.1:${server.port}`)
+  if (verbose) console.log(`  服务已启动：http://127.0.0.1:${server.port}${prefix}`)
   return {
-    baseUrl: `http://127.0.0.1:${server.port}/dsh-teamwork/v1`,
+    baseUrl: `http://127.0.0.1:${server.port}${prefix}`,
     dataDir,
     server,
     close: async () => {
@@ -156,6 +161,7 @@ async function client(baseUrl: string, extra: Record<string, any> = {}): Promise
 
   const legacy = createLegacyClient({
     baseUrl,
+    prefix: new URL(baseUrl).pathname.replace(/\/+$/, '') || '/dsh-teamwork/v1',
     home,
     onRequest: (info) => observe(info.method, info.path),
     ...extra,
@@ -271,17 +277,18 @@ export interface SaturationReport {
   ok: boolean
 }
 
-export async function runSaturation(options: { baseUrl?: string; verbose?: boolean; useNewServer?: boolean; skipUltra?: boolean } = {}): Promise<SaturationReport> {
+export async function runSaturation(options: { baseUrl?: string; verbose?: boolean; useNewServer?: boolean; skipUltra?: boolean; prefix?: string } = {}): Promise<SaturationReport> {
   const verbose = options.verbose === true
   const external = options.baseUrl !== undefined && options.baseUrl !== ''
   selectEndpointTable(options.useNewServer === true ? CURRENT_ENDPOINTS : LEGACY_ENDPOINTS)
-  const harness = await boot(options.baseUrl, verbose, options.useNewServer === true)
+  const prefix = options.prefix ?? (external ? new URL(options.baseUrl!).pathname.replace(/\/+$/, '') : '/dsh-teamwork/v1')
+  const harness = await boot(options.baseUrl, verbose, options.useNewServer === true, prefix)
   const { baseUrl } = harness
   requestPrefix = new URL(baseUrl).pathname.replace(/\/+$/, '')
   // The SDK now selects remote mode from config.json (not the URL env), so the
   // real-server harness points a temporary shared config at its own fixture.
   const remoteConfigDir = mkdtempSync(join(tmpdir(), 'dsh-teamwork-saturate-config-'))
-  writeFileSync(join(remoteConfigDir, 'config.json'), JSON.stringify({ remote: baseUrl }, null, 2))
+  writeFileSync(join(remoteConfigDir, 'config.json'), JSON.stringify({ remote: baseUrl, prefix }, null, 2))
   process.env.DSH_TEAMWORK_DATA = remoteConfigDir
   const clients: CastboardClient[] = []
   const files: string[] = [remoteConfigDir]

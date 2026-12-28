@@ -7,11 +7,12 @@
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { readServerConfig, teamworkConfigPath, teamworkDataDir } from '@meiyukichan/dsh-magica-teamwork-contract'
+import { DEFAULT_PREFIX, readServerConfig, teamworkConfigPath, teamworkDataDir } from '@meiyukichan/dsh-magica-teamwork-contract'
 
 export interface TeamworkSdkConfigTemplate {
   remote: string | null
   domain: string
+  prefix: string
   tokenTtlDays: number
   maxUploadMb: number
   shutdownGraceMs: number
@@ -30,6 +31,7 @@ export function defaultTeamworkConfig(): TeamworkSdkConfigTemplate {
   return {
     remote: null,
     domain: '127.0.0.1:3939',
+    prefix: DEFAULT_PREFIX,
     tokenTtlDays: 3,
     maxUploadMb: 64,
     shutdownGraceMs: 5_000,

@@ -21,6 +21,8 @@ interface LockFile {
   startedAt: string
   version: string
   protocol: string
+  /** Context path the lock instance is serving (absent in locks written before prefix was configurable). */
+  prefix?: string
   shutdownToken: string
 }
 
@@ -83,10 +85,10 @@ export async function startServer(options: StartServerOptions = {}): Promise<{
     if (existing && existing.pid !== process.pid) {
       // A live process does not mean a live service: pids get reused. Go by whether the service responds.
       const alive = pidAlive(existing.pid)
-      if (alive && await instanceServing(existing)) {
+      if (alive && await instanceServing(existing, finalConfig.prefix)) {
         throw new Error(
           `已有实例在运行（pid=${existing.pid}, ${existing.host}:${existing.port}, startedAt=${existing.startedAt}）。` +
-            `要重启请先调 POST /dsh-teamwork/v1/admin/shutdown。`,
+            `要重启请先调 POST ${existing.prefix ?? finalConfig.prefix}/admin/shutdown。`,
         )
       }
       // The lock points at a dead instance: delete it. Leaving it would make every later startup
@@ -119,6 +121,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<{
     startedAt: new Date().toISOString(),
     version: SERVICE_VERSION,
     protocol: PROTOCOL,
+    prefix: finalConfig.prefix,
     shutdownToken,
   }
 
@@ -200,7 +203,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<{
   }
   ctx.ensureRuntimeFiles = ensureRuntimeFiles
   ensureRuntimeFiles()
-  log(`[server] listening on http://${finalConfig.host}:${actualPort}${''}`)
+  log(`[server] listening on http://${finalConfig.host}:${actualPort}${finalConfig.prefix}`)
   log(`[server] data: ${finalConfig.dataDir}`)
 
   return { app, ctx, db, port: actualPort, host: finalConfig.host, close }
@@ -235,9 +238,10 @@ function pidAlive(pid: number): boolean {
  * @param lock - lock file contents.
  * @returns true if that instance is still serving normally.
  */
-async function instanceServing(lock: LockFile): Promise<boolean> {
+async function instanceServing(lock: LockFile, fallbackPrefix: string): Promise<boolean> {
   try {
-    const response = await fetch(`http://${lock.host}:${String(lock.port)}/dsh-teamwork/v1/health`, {
+    const prefix = lock.prefix ?? fallbackPrefix
+    const response = await fetch(`http://${lock.host}:${String(lock.port)}${prefix}/health`, {
       signal: AbortSignal.timeout(1_500),
     })
     if (!response.ok) return false

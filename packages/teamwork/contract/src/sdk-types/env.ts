@@ -13,7 +13,7 @@
  * Docs: `docs/design/castboard-sdk-design.zh.md` §4 / §12
  */
 import { type NetworkInterfaceInfo } from 'node:os';
-/** Protocol prefix (hardcoded on the server; overridable via constructor argument) */
+/** Protocol prefix (configured via config.json `prefix` / options.prefix; default /dsh-teamwork/v1) */
 export declare const DEFAULT_PREFIX = "/dsh-teamwork/v1";
 /** Server default port (`src/server/config.ts` DEFAULTS.port) */
 export declare const DEFAULT_SERVER_PORT = 3939;

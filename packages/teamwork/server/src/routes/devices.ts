@@ -7,7 +7,7 @@ import { normalizePage, normalizePageSize } from '@meiyukichan/dsh-magica-teamwo
 import { errors } from '@meiyukichan/dsh-magica-teamwork-store'
 
 export function registerDeviceRoutes(app: FastifyInstance, ctx: AppContext): void {
-  const v1 = '/dsh-teamwork/v1'
+  const v1 = ctx.config.prefix
   const signed = { preHandler: authHook(ctx, 'signed') }
 
   /** B11 full sync */

@@ -10,7 +10,7 @@
 
 ### 1.1 地址与鉴权
 
-- 基础前缀沿用 `/dsh-teamwork/v1`；
+- 基础前缀默认 `/dsh-teamwork/v1`，可由 teamwork `config.json` 的 `prefix` 覆盖；
 - 新功能接口放在 `/ultra` 下；
 - 项目相关接口继续放在 `/projects` 下；
 - 所有新接口使用 Teamwork 当前 `signed` 鉴权，账号从已认证身份获取，不能由请求体伪造；

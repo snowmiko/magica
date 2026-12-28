@@ -190,7 +190,7 @@ export default class TeamworkSdkProvider extends TeamworkService {
     const config = readServerConfig()
     const host = config.host ?? '127.0.0.1'
     const port = config.port ?? 3939
-    const configuredBase = `http://${host}:${port}/dsh-teamwork/v1`
+    const configuredBase = `http://${host}:${port}${config.prefix}`
     if (await healthy(configuredBase)) return configuredBase
 
     const server = await import('@meiyukichan/dsh-magica-teamwork-server')
@@ -202,7 +202,7 @@ export default class TeamworkSdkProvider extends TeamworkService {
       })
       this.localServer = { close: running.close }
       const actualHost = running.host === '0.0.0.0' ? '127.0.0.1' : running.host
-      return `http://${actualHost}:${running.port}/dsh-teamwork/v1`
+      return `http://${actualHost}:${running.port}${config.prefix}`
     } catch (error) {
       // Another process may have won the start race; use it if it is healthy.
       if (await healthy(configuredBase)) return configuredBase

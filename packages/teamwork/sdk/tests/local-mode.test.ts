@@ -23,6 +23,7 @@ test('SDK local mode auto-starts the local server when no remote is configured',
   writeFileSync(join(dir, 'config.json'), JSON.stringify({
     remote: null,
     domain: null,
+    prefix: '/custom/teamwork',
     port: 0,
     tokenTtlDays: 3,
     maxUploadMb: 64,
@@ -42,8 +43,8 @@ test('SDK local mode auto-starts the local server when no remote is configured',
     await ctx.plugin(EventLogProvider)
     await ctx.plugin(TeamworkAuthProvider)
     await ctx.plugin(TeamworkSdkProvider)
-    assert.match(ctx.magicaTeamwork.baseUrl, /^http:\/\/127\.0\.0\.1:\d+\/dsh-teamwork\/v1$/)
-    assert.notEqual(ctx.magicaTeamwork.baseUrl, 'http://127.0.0.1:0/dsh-teamwork/v1')
+    assert.match(ctx.magicaTeamwork.baseUrl, /^http:\/\/127\.0\.0\.1:\d+\/custom\/teamwork$/)
+    assert.notEqual(ctx.magicaTeamwork.baseUrl, 'http://127.0.0.1:0/custom/teamwork')
     const probe = await ctx.magicaTeamwork.probe()
     assert.equal(probe.ok, true)
     assert.equal(probe.ok ? probe.data.endpoints.length : 0, 72)
