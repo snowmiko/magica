@@ -39,5 +39,7 @@ test('suite installer depends on and mounts the whole default plugin set', () =>
     assert.ok(patch.includes(`name: '${name}'`), `missing suite row ${name}`)
   }
   assert.ok(patch.includes("name: '@meiyukichan/dsh-magica-castboard'"))
+  assert.ok(patch.includes('- id: dsh-magica-castboard'))
+  assert.equal(patch.includes("- id: '@meiyukichan/"), false)
   assert.equal(patch.includes('dsh-magica-castboard-imp'), false)
 })

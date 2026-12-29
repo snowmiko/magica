@@ -1,7 +1,7 @@
 # Madoka suite installer: one installation brings the full plugin set.
 # Component packages can still be installed or replaced individually.
 - insert:
-    - id: '@meiyukichan/dsh-magica-castboard'
+    - id: dsh-magica-castboard
       name: '@meiyukichan/dsh-magica-castboard'
     - id: dsh-magica-toolkit
       name: '@meiyukichan/dsh-magica-toolkit'
