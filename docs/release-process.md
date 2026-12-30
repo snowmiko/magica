@@ -249,29 +249,29 @@ git push origin v0.2.1-alpha.14
 - [x] `pnpm -r build` / `pnpm -r typecheck` 通过（必要时 `pnpm -r test`）
 - [x] PWA 的 `build/DeepSeek Harness Pwa.exe` 已构建，Rust `cargo test` 通过
 - [x] `pnpm pack` 抽查 tarball 的依赖已写成具体版本
-- [ ] 按第 2 节顺序发布并验证：
-  - [ ] `spellbook-contract`
-  - [ ] `event-log`
-  - [ ] `toolkit`
-  - [ ] `agent-executor`
-  - [ ] `imp-contract`
-  - [ ] `teamwork-contract`
-  - [ ] `teamwork-store`
-  - [ ] `teamwork-server`
-  - [ ] `teamwork-sdk`
-  - [ ] `teamwork-auth`
-  - [ ] `teamwork-client`
-  - [ ] `teamwork-login`
-  - [ ] `castboard-contract`
-  - [ ] `castboard-client`
-  - [ ] `castboard-host`
-  - [ ] `agent-dsh`
-  - [ ] `imp`
-  - [ ] `imp-lark`
-  - [ ] `pwa`
-  - [ ] `castboard`
-- [ ] 所有 `npm view ...@0.2.1-alpha.14 version` 和 `dependencies` 检查通过
-- [ ] Git tag / README 版本表同步
+- [x] 按第 2 节顺序发布并验证：
+  - [x] `spellbook-contract`
+  - [x] `event-log`
+  - [x] `toolkit`
+  - [x] `agent-executor`
+  - [x] `imp-contract`
+  - [x] `teamwork-contract`
+  - [x] `teamwork-store`
+  - [x] `teamwork-server`
+  - [x] `teamwork-sdk`
+  - [x] `teamwork-auth`
+  - [x] `teamwork-client`
+  - [x] `teamwork-login`
+  - [x] `castboard-contract`
+  - [x] `castboard-client`
+  - [x] `castboard-host`
+  - [x] `agent-dsh`
+  - [x] `imp`
+  - [x] `imp-lark`
+  - [x] `pwa`
+  - [x] `castboard`
+- [x] 所有 `npm view ...@0.2.1-alpha.14 version` 和 `dependencies` 检查通过
+- [x] Git tag / README 版本表同步
 
 ## 10. 历史记录
 
@@ -299,3 +299,12 @@ git push origin v0.2.1-alpha.14
 - 新增 teamwork `config.json` 的 `prefix` 可配置（默认 `/dsh-teamwork/v1`）；补齐 `agent-executor` 的 Cordis plugin id 为 `dsh-magica-agent-executor`。
 - 全量 build / typecheck / test 通过；custom prefix 全协议 E2E 通过（73/73 端点）；PWA Rust `cargo test` 通过；tarball 依赖检查通过。
 - 发布准备提交：`b952bdf`；本记录随最终收尾提交打 tag `v0.2.1-alpha.13`。
+
+### 2026-12-30（0.2.1-alpha.14）
+
+- 20 个 workspace 包统一从 `0.2.1-alpha.13` 升级并发布。
+- 本轮改动：suite 插件 id 统一；`group_members` 分页/解包/复合数组修复；auth 可提供本机 `mineInstance`；teamwork 配置按 `SDK defaults < auth.config < 本地 config.json` 合并。
+- 全量 build / typecheck / test 通过；PWA Rust `cargo test` 通过；tarball 依赖改写与 PWA 外壳检查通过。
+- castboard 46 项 E2E：45 项通过，K4 的 `recorded` 分支受单实例限制未能验证；未发现 castboard 发布阻塞项。
+- 所有 `dist-tags.latest` 均指向 `0.2.1-alpha.14`；suite / imp-lark / PWA 的发布依赖均为具体版本，无 `workspace:` / `link:`。
+- 发布准备提交：`2a48fda`；本记录随最终收尾提交打 tag `v0.2.1-alpha.14`。
