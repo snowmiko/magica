@@ -89,33 +89,19 @@ export interface TeamworkConfigFile {
   tls: TeamworkTlsConfig | null
 }
 
+export type TeamworkConfigOverrides = Partial<TeamworkConfigFile>
+
 interface ConfigCacheEntry {
   path: string
   mtimeMs: number
-  value: TeamworkConfigFile
+  /** Only fields explicitly present in the local config file. */
+  value: TeamworkConfigOverrides
 }
 
 let configCache: ConfigCacheEntry | null = null
 
-/** Shared `config.json` path: `$DSH_TEAMWORK_DATA/config.json` (or the legacy home fallback). */
-export function teamworkConfigPath(): string {
-  return resolve(join(teamworkDataDir(), 'config.json'))
-}
-
-/** Read the shared config file (compatible with legacy `host`/`port`; any failure is treated as "absent", never throws). */
-export function readServerConfig(): TeamworkConfigFile {
-  const path = teamworkConfigPath()
-  let mtimeMs: number
-  try {
-    mtimeMs = statSync(path).mtimeMs
-  } catch {
-    configCache = null
-    return { remote: null, domain: null, host: null, port: null, prefix: DEFAULT_PREFIX, localServiceRestart: false, deviceReport: true, tls: null }
-  }
-  if (configCache !== null && configCache.path === path && configCache.mtimeMs === mtimeMs) {
-    return configCache.value
-  }
-  let value: TeamworkConfigFile = {
+function defaultServerConfig(): TeamworkConfigFile {
+  return {
     remote: null,
     domain: null,
     host: null,
@@ -125,41 +111,88 @@ export function readServerConfig(): TeamworkConfigFile {
     deviceReport: true,
     tls: null,
   }
-  try {
-    const parsed = parseJsonc(readFileSync(path, 'utf8'))
-    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      const raw = parsed as Record<string, unknown>
-      const remoteText = typeof raw['remote'] === 'string' && raw['remote'].trim() !== '' ? raw['remote'].trim() : null
-      const domainText = typeof raw['domain'] === 'string' && raw['domain'].trim() !== '' ? raw['domain'].trim() : null
-      const domainParts = domainText === null ? null : parseDomain(domainText)
-      const host = typeof raw['host'] === 'string' && raw['host'].trim() !== '' ? raw['host'].trim() : null
-      const portNumber = typeof raw['port'] === 'number' ? raw['port'] : Number(raw['port'])
-      const port = Number.isInteger(portNumber) && portNumber >= 0 && portNumber <= 65535 ? portNumber : null
-      const tlsRaw = raw['tls']
-      const tls = tlsRaw !== null && typeof tlsRaw === 'object' && !Array.isArray(tlsRaw)
-        && typeof (tlsRaw as Record<string, unknown>)['rejectUnauthorized'] === 'boolean'
-        ? { rejectUnauthorized: (tlsRaw as Record<string, unknown>)['rejectUnauthorized'] as boolean }
-        : null
-      const prefixRaw = typeof raw['prefix'] === 'string' ? raw['prefix'] : ''
-      let prefix = DEFAULT_PREFIX
-      if (prefixRaw.trim() !== '') {
-        try {
-          prefix = normalizePrefix(prefixRaw)
-        } catch {
-          /* Invalid prefix → keep the default; the standalone server reports the config error loudly. */
-        }
-      }
-      value = {
-        remote: remoteText,
-        domain: domainParts === null ? null : domainText,
-        host: domainParts?.host ?? host,
-        port: domainParts?.port ?? port,
-        prefix,
-        localServiceRestart: raw['localServiceRestart'] === true,
-        deviceReport: raw['deviceReport'] !== false,
-        tls,
+}
+
+/** Shared `config.json` path: `$DSH_TEAMWORK_DATA/config.json` (or the legacy home fallback). */
+export function teamworkConfigPath(): string {
+  return resolve(join(teamworkDataDir(), 'config.json'))
+}
+
+/** Parse only the fields explicitly present in a config source, preserving priority semantics. */
+function configOverridesOf(parsed: unknown): TeamworkConfigOverrides {
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+  const raw = parsed as Record<string, unknown>
+  const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(raw, key)
+  const patch: TeamworkConfigOverrides = {}
+  if (has('remote')) {
+    patch.remote = typeof raw['remote'] === 'string' && raw['remote'].trim() !== '' ? raw['remote'].trim() : null
+  }
+  const domainText = typeof raw['domain'] === 'string' && raw['domain'].trim() !== '' ? raw['domain'].trim() : null
+  const domainParts = has('domain') ? (domainText === null ? null : parseDomain(domainText)) : null
+  if (has('domain')) patch.domain = domainText
+  if (has('host') && domainParts === null) {
+    patch.host = typeof raw['host'] === 'string' && raw['host'].trim() !== '' ? raw['host'].trim() : null
+  }
+  if (has('port') && domainParts === null) {
+    const portNumber = typeof raw['port'] === 'number' ? raw['port'] : Number(raw['port'])
+    patch.port = Number.isInteger(portNumber) && portNumber >= 0 && portNumber <= 65535 ? portNumber : null
+  }
+  if (domainParts !== null) {
+    patch.host = domainParts.host
+    patch.port = domainParts.port
+  }
+  if (has('prefix')) {
+    const prefixRaw = typeof raw['prefix'] === 'string' ? raw['prefix'] : ''
+    let prefix = DEFAULT_PREFIX
+    if (prefixRaw.trim() !== '') {
+      try {
+        prefix = normalizePrefix(prefixRaw)
+      } catch {
+        /* Invalid prefix → keep the default; the standalone server reports the config error loudly. */
       }
     }
+    patch.prefix = prefix
+  }
+  if (has('localServiceRestart')) patch.localServiceRestart = raw['localServiceRestart'] === true
+  if (has('deviceReport')) patch.deviceReport = raw['deviceReport'] !== false
+  if (has('tls')) {
+    const tlsRaw = raw['tls']
+    patch.tls = tlsRaw !== null && typeof tlsRaw === 'object' && !Array.isArray(tlsRaw)
+      && typeof (tlsRaw as Record<string, unknown>)['rejectUnauthorized'] === 'boolean'
+      ? { rejectUnauthorized: (tlsRaw as Record<string, unknown>)['rejectUnauthorized'] as boolean }
+      : null
+  }
+  return patch
+}
+
+function applyConfigOverrides(base: TeamworkConfigFile, patch: TeamworkConfigOverrides): TeamworkConfigFile {
+  return {
+    remote: patch.remote === undefined ? base.remote : patch.remote,
+    domain: patch.domain === undefined ? base.domain : patch.domain,
+    host: patch.host === undefined ? base.host : patch.host,
+    port: patch.port === undefined ? base.port : patch.port,
+    prefix: patch.prefix === undefined ? base.prefix : patch.prefix,
+    localServiceRestart: patch.localServiceRestart === undefined ? base.localServiceRestart : patch.localServiceRestart,
+    deviceReport: patch.deviceReport === undefined ? base.deviceReport : patch.deviceReport,
+    tls: patch.tls === undefined ? base.tls : patch.tls,
+  }
+}
+
+function readLocalConfigOverrides(): TeamworkConfigOverrides {
+  const path = teamworkConfigPath()
+  let mtimeMs: number
+  try {
+    mtimeMs = statSync(path).mtimeMs
+  } catch {
+    configCache = null
+    return {}
+  }
+  if (configCache !== null && configCache.path === path && configCache.mtimeMs === mtimeMs) {
+    return configCache.value
+  }
+  let value: TeamworkConfigOverrides = {}
+  try {
+    value = configOverridesOf(parseJsonc(readFileSync(path, 'utf8')))
   } catch {
     /* Bad file treated as "absent"; the same bad file is covered by the mtime cache, so it is not parsed repeatedly */
   }
@@ -167,18 +200,31 @@ export function readServerConfig(): TeamworkConfigFile {
   return value
 }
 
+/**
+ * Read the effective shared config.
+ *
+ * Priority (lowest → highest): SDK defaults < auth.config < local config.json.
+ * Environment variables that override addresses remain above this chain in teamworkBaseUrl().
+ */
+export function readServerConfig(authConfig?: TeamworkConfigOverrides): TeamworkConfigFile {
+  let value = defaultServerConfig()
+  if (authConfig !== undefined) value = applyConfigOverrides(value, configOverridesOf(authConfig))
+  value = applyConfigOverrides(value, readLocalConfigOverrides())
+  return value
+}
+
 /** Resolve outbound TLS options: explicit config value when present, otherwise secure verification (true). */
-export function resolveTeamworkTls(): { rejectUnauthorized: boolean } {
-  return { rejectUnauthorized: readServerConfig().tls?.rejectUnauthorized ?? true }
+export function resolveTeamworkTls(authConfig?: TeamworkConfigOverrides): { rejectUnauthorized: boolean } {
+  return { rejectUnauthorized: readServerConfig(authConfig).tls?.rejectUnauthorized ?? true }
 }
 
 /** Whether config explicitly set host / port (determines whether to keep the default port) */
-function portFromConfig(): number | null {
-  return readServerConfig().port
+function portFromConfig(authConfig?: TeamworkConfigOverrides): number | null {
+  return readServerConfig(authConfig).port
 }
 
-function hostFromConfig(): string | null {
-  return readServerConfig().host
+function hostFromConfig(authConfig?: TeamworkConfigOverrides): string | null {
+  return readServerConfig(authConfig).host
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -190,6 +236,8 @@ export interface BaseUrlOptions {
   host?: string
   port?: number
   prefix?: string
+  /** Auth-provided config overlay (SDK defaults < auth config < local config.json). */
+  config?: TeamworkConfigOverrides
 }
 
 export type BaseUrlResolution =
@@ -278,13 +326,14 @@ export function normalizeBaseUrl(raw: string, prefix: string = DEFAULT_PREFIX): 
  *         `<dataDir>/config.json` > `127.0.0.1:3939`
  */
 export function teamworkBaseUrl(options: BaseUrlOptions = {}): BaseUrlResolution {
-  const config = readServerConfig()
+  const authConfig = options.config
+  const config = readServerConfig(authConfig)
   const prefix = options.prefix ?? config.prefix
   if (options.baseUrl !== undefined && options.baseUrl.trim() !== '') {
     return normalizeBaseUrl(options.baseUrl, prefix)
   }
   if (options.host !== undefined && options.host.trim() !== '') {
-    const port = options.port ?? portFromConfig() ?? DEFAULT_SERVER_PORT
+    const port = options.port ?? portFromConfig(authConfig) ?? DEFAULT_SERVER_PORT
     return normalizeBaseUrl(`${options.host.trim()}:${port}`, prefix)
   }
   const envUrl = envFirst(['DSH_TEAMWORK_URL'])
@@ -293,9 +342,9 @@ export function teamworkBaseUrl(options: BaseUrlOptions = {}): BaseUrlResolution
   const envHost = envFirst(['DSH_TEAMWORK_HOST'])
   const envPort = envFirst(['DSH_TEAMWORK_PORT'])
   if (envHost !== null || envPort !== null) {
-    const host = envHost ?? hostFromConfig() ?? DEFAULT_SERVER_HOST
+    const host = envHost ?? hostFromConfig(authConfig) ?? DEFAULT_SERVER_HOST
     const parsedPort = envPort === null ? Number.NaN : Number(envPort)
-    const port = Number.isInteger(parsedPort) ? parsedPort : portFromConfig() ?? DEFAULT_SERVER_PORT
+    const port = Number.isInteger(parsedPort) ? parsedPort : portFromConfig(authConfig) ?? DEFAULT_SERVER_PORT
     return normalizeBaseUrl(`${host}:${port}`, prefix)
   }
 

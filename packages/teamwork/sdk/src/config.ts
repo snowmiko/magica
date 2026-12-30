@@ -2,12 +2,19 @@
  * Shared teamwork config ownership for the SDK proxy.
  *
  * The SDK creates the default file when absent and keeps existing user files
- * untouched. Remote/local selection is driven by `remote` in this file.
+ * untouched (unless auth supplies a config overlay, in which case no default
+ * file is materialized). Config priority: SDK defaults < auth config < local config.json.
  */
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { DEFAULT_PREFIX, readServerConfig, teamworkConfigPath, teamworkDataDir } from '@meiyukichan/dsh-magica-teamwork-contract'
+import {
+  DEFAULT_PREFIX,
+  readServerConfig,
+  teamworkConfigPath,
+  teamworkDataDir,
+  type TeamworkConfigOverrides,
+} from '@meiyukichan/dsh-magica-teamwork-contract'
 
 export interface TeamworkSdkConfigTemplate {
   remote: string | null
@@ -63,8 +70,8 @@ export function ensureTeamworkConfigFile(): void {
 }
 
 /** True when the user configured a remote URL; otherwise local mode is used. */
-export function isTeamworkRemote(): boolean {
-  return readServerConfig().remote !== null
+export function isTeamworkRemote(authConfig?: TeamworkConfigOverrides): boolean {
+  return readServerConfig(authConfig).remote !== null
 }
 
 export function teamworkSdkDataDir(): string {

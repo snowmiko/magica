@@ -31,7 +31,7 @@ export default class TeamworkAuthProvider extends TeamworkAuthHeadersService {
   constructor(ctx: Context) {
     super(ctx)
     this.context = ctx
-    const resolved = teamworkBaseUrl()
+    const resolved = teamworkBaseUrl({ config: this.config })
     this.auth = new CastboardAuth({
       authExchange: input => this.exchange(input),
       ...(resolved.ok ? { serverKey: resolved.value } : {}),
@@ -88,9 +88,9 @@ export default class TeamworkAuthProvider extends TeamworkAuthHeadersService {
 
   /** `/auth/token` is the only network operation performed by this plugin. */
   private async exchange(input: CastboardAuthExchangeInput): Promise<CastboardAuthGrant> {
-    const resolved = teamworkBaseUrl()
+    const resolved = teamworkBaseUrl({ config: this.config })
     if (!resolved.ok) throw new Error(resolved.reason)
-    const tls = resolveTeamworkTls()
+    const tls = resolveTeamworkTls(this.config)
     const handle = this.context.magicaToolkit.createProxyFetch({
       defaultTimeoutMs: 15_000,
       insecure: !tls.rejectUnauthorized,

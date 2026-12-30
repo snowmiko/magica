@@ -60,8 +60,11 @@ export default class TeamworkSdkProvider extends TeamworkService {
    * has started. Consumers awaiting this fiber see the ready service.
    */
   async [Service.init](): Promise<void> {
-    ensureTeamworkConfigFile()
-    const localBase = isTeamworkRemote() ? undefined : await this.ensureLocalServer()
+    const authConfig = this.context.magicaTeamworkAuthHeaders.config
+    // Auth-provided config participates as a source; do not materialize SDK defaults
+    // into the highest-priority local file when auth already supplies config.
+    if (authConfig === undefined) ensureTeamworkConfigFile()
+    const localBase = isTeamworkRemote(authConfig) ? undefined : await this.ensureLocalServer()
     const network: CastboardNetwork = {
       createProxyFetch: options => this.context.magicaToolkit.createProxyFetch(options),
       createLimitedFetch: (fetcher, concurrency) => this.context.magicaToolkit.createLimitedFetch(fetcher as never, concurrency) as never,
@@ -69,7 +72,8 @@ export default class TeamworkSdkProvider extends TeamworkService {
     const client = new CastboardClient({
       auth: this.context.magicaTeamworkAuthHeaders,
       network,
-      tls: resolveTeamworkTls(),
+      tls: resolveTeamworkTls(authConfig),
+      ...(authConfig === undefined ? {} : { config: authConfig }),
       logger: this.logger,
       ...(localBase === undefined ? {} : { baseUrl: localBase }),
     })
@@ -157,7 +161,7 @@ export default class TeamworkSdkProvider extends TeamworkService {
       let attempted = false
       const report = async (): Promise<void> => {
         if (disposed || attempted) return
-        if (!readServerConfig().deviceReport) return
+        if (!readServerConfig(this.context.magicaTeamworkAuthHeaders.config).deviceReport) return
         if ((this.context.magicaTeamworkAuthHeaders.state ?? 'anonymous') !== 'authenticated') return
         attempted = true
         try {
@@ -188,7 +192,7 @@ export default class TeamworkSdkProvider extends TeamworkService {
 
   /** Ensure local mode has a reachable server; otherwise start server/store in-process. */
   private async ensureLocalServer(): Promise<string> {
-    const config = readServerConfig()
+    const config = readServerConfig(this.context.magicaTeamworkAuthHeaders.config)
     const host = config.host ?? '127.0.0.1'
     const port = config.port ?? 3939
     const configuredBase = `http://${host}:${port}${config.prefix}`

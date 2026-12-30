@@ -1,10 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import { TeamworkAuthHeadersService, mineInstance, resetEnvCache } from '@meiyukichan/dsh-magica-teamwork-contract'
+import {
+  TeamworkAuthHeadersService,
+  mineInstance,
+  resetEnvCache,
+  teamworkConfigPath,
+} from '@meiyukichan/dsh-magica-teamwork-contract'
 import EventLogProvider from '@meiyukichan/dsh-magica-event-log'
 import ToolkitProvider from '@meiyukichan/dsh-magica-toolkit'
 import TeamworkSdkProvider from '../src/index.ts'
@@ -20,6 +25,20 @@ let customInstance = '10.10.0.5:4567'
 class InstanceAuthProvider extends TeamworkAuthHeadersService {
   override get mineInstance(): string {
     return customInstance
+  }
+
+  async headers(): Promise<Record<string, string> | null> {
+    return null
+  }
+}
+
+class ConfigAuthProvider extends TeamworkAuthHeadersService {
+  override get config() {
+    return {
+      remote: 'http://127.0.0.1:3999/custom',
+      prefix: '/custom',
+      deviceReport: false,
+    }
   }
 
   async headers(): Promise<Record<string, string> | null> {
@@ -68,6 +87,35 @@ test('ctx.magicaTeamwork accepts a headers-only auth provider and exposes no log
     const me = await service.auth.me()
     assert.equal(me.ok, false)
     assert.equal(me.code, 'login_required')
+  } finally {
+    await ctx.fiber.dispose()
+    if (previousData === undefined) delete process.env.DSH_TEAMWORK_DATA
+    else process.env.DSH_TEAMWORK_DATA = previousData
+    if (previousUrl === undefined) delete process.env.DSH_TEAMWORK_URL
+    else process.env.DSH_TEAMWORK_URL = previousUrl
+    if (previousHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previousHome
+    resetEnvCache()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('auth config merges below local config and does not materialize defaults', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-teamwork-surface-'))
+  process.env.DSH_TEAMWORK_DATA = home
+  delete process.env.DSH_TEAMWORK_URL
+  process.env.DSH_HOME = home
+  resetEnvCache()
+  const ctx = new Context()
+  try {
+    await ctx.plugin(ToolkitProvider)
+    await ctx.plugin(EventLogProvider)
+    await ctx.plugin(ConfigAuthProvider)
+    await ctx.plugin(TeamworkSdkProvider)
+
+    const service = ctx.magicaTeamwork
+    assert.equal(service.baseUrl, 'http://127.0.0.1:3999/custom')
+    assert.equal(existsSync(teamworkConfigPath()), false)
   } finally {
     await ctx.fiber.dispose()
     if (previousData === undefined) delete process.env.DSH_TEAMWORK_DATA

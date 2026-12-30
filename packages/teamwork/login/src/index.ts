@@ -59,7 +59,7 @@ export default class TeamworkLoginProvider extends TeamworkLoginService {
     this.context = ctx
     this.handle = ctx.magicaToolkit.createProxyFetch({
       defaultTimeoutMs: 15_000,
-      insecure: !resolveTeamworkTls().rejectUnauthorized,
+      insecure: !resolveTeamworkTls(ctx.magicaTeamworkAuthHeaders.config).rejectUnauthorized,
     })
     ctx.effect(() => async () => {
       try {

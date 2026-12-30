@@ -99,6 +99,54 @@ test('shared config: tolerates a UTF-8 BOM and reads the remote field', () => {
   }
 })
 
+test('shared config: SDK defaults < auth config < local config.json', () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'dsh-teamwork-config-'))
+  const authConfig = {
+    remote: 'http://127.0.0.1:4020/auth',
+    prefix: '/auth',
+    tls: { rejectUnauthorized: false },
+    deviceReport: false,
+  }
+  try {
+    process.env.DSH_TEAMWORK_DATA = dataDir
+    delete process.env.DSH_TEAMWORK_URL
+    resetEnvCache()
+
+    let config = readServerConfig(authConfig)
+    assert.equal(config.remote, 'http://127.0.0.1:4020/auth')
+    assert.equal(config.prefix, '/auth')
+    assert.deepEqual(config.tls, { rejectUnauthorized: false })
+    assert.equal(config.deviceReport, false)
+    assert.deepEqual(teamworkBaseUrl({ config: authConfig }), {
+      ok: true,
+      value: 'http://127.0.0.1:4020/auth',
+    })
+
+    writeFileSync(join(dataDir, 'config.json'), JSON.stringify({
+      remote: 'http://127.0.0.1:4021/file',
+      prefix: '/file',
+      deviceReport: true,
+    }), 'utf8')
+    resetEnvCache()
+    config = readServerConfig(authConfig)
+    assert.equal(config.remote, 'http://127.0.0.1:4021/file')
+    assert.equal(config.prefix, '/file')
+    assert.equal(config.deviceReport, true)
+    assert.deepEqual(config.tls, { rejectUnauthorized: false })
+    assert.deepEqual(teamworkBaseUrl({ config: authConfig }), {
+      ok: true,
+      value: 'http://127.0.0.1:4021/file',
+    })
+  } finally {
+    if (previousData === undefined) delete process.env.DSH_TEAMWORK_DATA
+    else process.env.DSH_TEAMWORK_DATA = previousData
+    if (previousUrl === undefined) delete process.env.DSH_TEAMWORK_URL
+    else process.env.DSH_TEAMWORK_URL = previousUrl
+    resetEnvCache()
+    rmSync(dataDir, { recursive: true, force: true })
+  }
+})
+
 test('shared config: env URL still overrides config domain', () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'dsh-teamwork-config-'))
   try {

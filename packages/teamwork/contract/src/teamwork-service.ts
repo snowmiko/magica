@@ -13,6 +13,7 @@ import type { CastboardAuthApi } from './sdk-types/auth-api.ts'
 import type { CastboardSession } from './sdk-types/auth.ts'
 import type { CastboardClient } from './sdk-types/client.ts'
 import type { CastboardAccount, CastboardGlobalRole } from './sdk-types/types.ts'
+import type { TeamworkConfigOverrides } from './config.ts'
 
 export const TEAMWORK_SERVICE = 'magicaTeamwork'
 export const TEAMWORK_AUTH_HEADERS_SERVICE = 'magicaTeamworkAuthHeaders'
@@ -131,6 +132,11 @@ export interface TeamworkAuthHeadersFace {
   readonly accountId?: string | null
   /** Optional device instance (`ip:port`); SDK falls back to local IP:3080 when absent. */
   readonly mineInstance?: string | null
+  /**
+   * Optional SDK config overlay. Merged between SDK defaults and local config.json:
+   * SDK defaults < auth config < local config.json. Never written back to disk.
+   */
+  readonly config?: TeamworkConfigOverrides
   readonly accountDisplayName?: string | null
   readonly accountToken?: string | null
   /** Called by teamwork-login after login/register to persist the new session. */
