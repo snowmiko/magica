@@ -1,13 +1,11 @@
 /**
  * Environment and instance discovery: **the lookup chain is uniformly "explicit argument > environment variable > config.json > default"**.
  *
- * Two file contracts (neither is written by this package; this package "reads someone else's"):
+ * One file contract (not written by this package; this package "reads someone else's"):
  *  - `$DSH_TEAMWORK_DATA ?? ($DSH_TEAMWORK_HOME ?? ~/.dsh/storages/teamwork)/server/config.json`
  *    — same source as `src/server/config.ts`; after the server changes ports, the local SDK follows automatically.
- *  - `~/.dsh/storages/webide/.local.device.json` + `{ host, port }`
- *    — written by dsh-webide; **uses only `os.homedir()`** (it does not read `DSH_HOME`; honoring it here would actually fail to find the file).
  *
- * Cache strategy: identity files use `path + mtimeMs` two-key invalidation; a bad file is parsed only once
+ * Cache strategy: the config file uses `path + mtimeMs` two-key invalidation; a bad file is parsed only once
  * (this is the 🟡 hot-path case; the right treatment is caching, not mechanically going async).
  *
  * Docs: `docs/design/castboard-sdk-design.zh.md` §4 / §12
@@ -22,7 +20,7 @@ export declare const DEFAULT_SERVER_HOST = "127.0.0.1";
 export interface CastboardDeviceIdentity {
     ip: string;
     port?: number;
-    source: 'identity-file' | 'local-ip';
+    source: 'local-ip';
 }
 /** `$DSH_TEAMWORK_HOME` (credential directory; default `~/.dsh/storages/teamwork`) */
 export declare function teamworkHome(): string;
@@ -58,8 +56,7 @@ export declare function normalizeBaseUrl(raw: string, prefix?: string): BaseUrlR
  *         `<dataDir>/config.json` > `127.0.0.1:3939`
  */
 export declare function teamworkBaseUrl(options?: BaseUrlOptions): BaseUrlResolution;
-/** Identity file path (`DSH_TEAMWORK_DEVICE_FILE` > `~/.dsh/storages/webide/.local.device.json`) */
-export declare function teamworkDeviceFile(): string;
+
 /**
  * Pick the one that looks most like the "local LAN address" from an interface table.
  *
@@ -82,9 +79,9 @@ export declare function pickLocalIp(interfaces: NodeJS.Dict<NetworkInterfaceInfo
 export declare function getLocalIp(): string;
 /** Clear the cache (for tests; not called on production paths). */
 export declare function resetLocalIpCache(): void;
-/** Port fallback chain: `DSH_TEAMWORK_PORT` > `DSH_PORT` > `PORT` > identity file */
+/** Port fallback chain: `DSH_TEAMWORK_PORT` > `DSH_PORT` > `PORT` */
 export declare function teamworkPort(): number | undefined;
-/** Local external identity: `CASTBOARD_*`-style environment variables > identity file > local adapters */
+/** Local external identity: `CASTBOARD_*`-style environment variables > local adapters */
 export declare function teamworkDeviceIdentity(): CastboardDeviceIdentity;
 export declare function teamworkIp(): string;
 /** Current device instance: `getLocalIp():3080` (local IPv4 + fixed port). */
@@ -103,8 +100,6 @@ export declare function teamworkUserId(): string | undefined;
 export declare function resetEnvCache(): void;
 /** @deprecated use `teamworkBaseUrl()` */
 export declare function castboardBaseUrl(): string;
-/** @deprecated use `teamworkDeviceFile()` */
-export declare const castboardDeviceFile: typeof teamworkDeviceFile;
 /** @deprecated use `teamworkDeviceIdentity()` */
 export declare const castboardDeviceIdentity: typeof teamworkDeviceIdentity;
 /** @deprecated use `teamworkIp()` */

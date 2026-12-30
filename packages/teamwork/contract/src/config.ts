@@ -1,13 +1,11 @@
 /**
  * Environment and instance discovery: **the lookup chain is uniformly "explicit argument > environment variable > config.json > default"**.
  *
- * Two file contracts (neither is written by this package; this package "reads someone else's"):
+ * One file contract (not written by this package; this package "reads someone else's"):
  *  - `$DSH_TEAMWORK_DATA ?? ($DSH_TEAMWORK_HOME ?? ~/.dsh/storages/teamwork)/server/config.json`
  *    — same source as `src/server/config.ts`; after the server changes ports, the local SDK follows automatically.
- *  - `~/.dsh/storages/webide/.local.device.json` + `{ host, port }`
- *    — written by dsh-webide; **uses only `os.homedir()`** (it does not read `DSH_HOME`; honoring it here would actually fail to find the file).
  *
- * Cache strategy: identity files use `path + mtimeMs` two-key invalidation; a bad file is parsed only once
+ * Cache strategy: the config file uses `path + mtimeMs` two-key invalidation; a bad file is parsed only once
  * (this is the 🟡 hot-path case; the right treatment is caching, not mechanically going async).
  *
  * Docs: `docs/design/castboard-sdk-design.zh.md` §4 / §12
@@ -28,13 +26,7 @@ export const DEFAULT_SERVER_HOST = '127.0.0.1'
 export interface CastboardDeviceIdentity {
   ip: string
   port?: number
-  source: 'identity-file' | 'local-ip'
-}
-
-interface DeviceIdentityFile {
-  host?: string
-  port?: number
-  ip?: string
+  source: 'local-ip'
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -364,61 +356,6 @@ export function teamworkBaseUrl(options: BaseUrlOptions = {}): BaseUrlResolution
 // Local identity / instance
 // ────────────────────────────────────────────────────────────────────────────
 
-/** Identity file path (`DSH_TEAMWORK_DEVICE_FILE` > `~/.dsh/storages/webide/.local.device.json`) */
-export function teamworkDeviceFile(): string {
-  const override = process.env['DSH_TEAMWORK_DEVICE_FILE']
-  if (override !== undefined && override.trim() !== '') return resolve(override.trim())
-  return join(homedir(), '.dsh', 'storages', 'webide', '.local.device.json')
-}
-
-const HOST_PATTERN = /^[A-Za-z0-9._:-]{1,200}$/
-const PORT_PATTERN = /^\d{1,5}$/
-
-interface IdentityCacheEntry {
-  path: string
-  mtimeMs: number
-  value: CastboardDeviceIdentity | null
-}
-
-let identityCache: IdentityCacheEntry | null = null
-
-function readDeviceIdentityFile(): DeviceIdentityFile | null {
-  const path = teamworkDeviceFile()
-  let mtimeMs: number
-  try {
-    mtimeMs = statSync(path).mtimeMs
-  } catch {
-    identityCache = null
-    return null
-  }
-  if (identityCache !== null && identityCache.path === path && identityCache.mtimeMs === mtimeMs) {
-    const cached = identityCache.value
-    if (cached === null) return null
-    return { host: cached.ip, ...(cached.port === undefined ? {} : { port: cached.port }) }
-  }
-
-  let identity: CastboardDeviceIdentity | null = null
-  try {
-    const text = readFileSync(path, 'utf8').replace(/^\uFEFF/, '')
-    const parsed = JSON.parse(text) as Record<string, unknown>
-    const hostRaw = typeof parsed['host'] === 'string' ? parsed['host'].trim() : ''
-    const ipRaw = typeof parsed['ip'] === 'string' ? parsed['ip'].trim() : ''
-    const host = HOST_PATTERN.test(hostRaw) ? hostRaw : HOST_PATTERN.test(ipRaw) ? ipRaw : ''
-    if (host !== '') {
-      const portRaw = parsed['port']
-      const portText = typeof portRaw === 'number' ? String(portRaw) : typeof portRaw === 'string' ? portRaw.trim() : ''
-      const port = PORT_PATTERN.test(portText) ? Number(portText) : undefined
-      identity = { ip: host, source: 'identity-file', ...(port === undefined ? {} : { port }) }
-    }
-  } catch {
-    /* Bad JSON / non-conforming shape → remember null; the same bad file is not parsed again */
-    identity = null
-  }
-  identityCache = { path, mtimeMs, value: identity }
-  if (identity === null) return null
-  return { host: identity.ip, ...(identity.port === undefined ? {} : { port: identity.port }) }
-}
-
 let localIpCache: string | null = null
 
 /**
@@ -525,7 +462,7 @@ export function resetLocalIpCache(): void {
   localIpCache = null
 }
 
-/** Port fallback chain: `DSH_TEAMWORK_PORT` > `DSH_PORT` > `PORT` > identity file */
+/** Port fallback chain: `DSH_TEAMWORK_PORT` > `DSH_PORT` > `PORT` */
 export function teamworkPort(): number | undefined {
   for (const key of ['DSH_TEAMWORK_PORT', 'DSH_PORT', 'PORT']) {
     const value = process.env[key]
@@ -533,10 +470,10 @@ export function teamworkPort(): number | undefined {
     const n = Number(value.trim())
     if (Number.isInteger(n) && n >= 0 && n <= 65535) return n
   }
-  return readDeviceIdentityFile()?.port
+  return undefined
 }
 
-/** Local external identity: `CASTBOARD_*`-style environment variables > identity file > local adapters */
+/** Local external identity: `CASTBOARD_*`-style environment variables > local adapters */
 export function teamworkDeviceIdentity(): CastboardDeviceIdentity {
   const overrides = (): CastboardDeviceIdentity | null => {
     const ip = envFirst(['DSH_TEAMWORK_IP', 'CASTBOARD_IP'])
@@ -552,11 +489,6 @@ export function teamworkDeviceIdentity(): CastboardDeviceIdentity {
   const override = overrides()
   if (override !== null) return override
 
-  const fromFile = readDeviceIdentityFile()
-  if (fromFile !== null && typeof fromFile.host === 'string') {
-    const port = teamworkPort()
-    return { ip: fromFile.host, source: 'identity-file', ...(port === undefined ? {} : { port }) }
-  }
   const port = teamworkPort()
   return { ip: getLocalIp(), source: 'local-ip', ...(port === undefined ? {} : { port }) }
 }
@@ -593,7 +525,6 @@ export function teamworkUserId(): string | undefined {
 /** Reset in-process caches (for tests) */
 export function resetEnvCache(): void {
   configCache = null
-  identityCache = null
   localIpCache = null
 }
 
@@ -607,8 +538,6 @@ export function castboardBaseUrl(): string {
   return resolved.ok ? resolved.value : ''
 }
 
-/** @deprecated use `teamworkDeviceFile()` */
-export const castboardDeviceFile = teamworkDeviceFile
 /** @deprecated use `teamworkDeviceIdentity()` */
 export const castboardDeviceIdentity = teamworkDeviceIdentity
 /** @deprecated use `teamworkIp()` */
