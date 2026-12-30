@@ -122,7 +122,7 @@ export const CASTBOARD_TEAMWORK_DESCRIPTION = [
   '',
   'Capabilities:',
   '- groups: list the projects/groups the current user belongs to.',
-  '- group_members: list permission-filtered members of one project (up to 500; total/truncated in result).',
+  '- group_members: list permission-filtered members of one project.',
   "- devices: list one account's online dsh devices. Pass userId (or account); omit only for the local user.",
   '- workspaces: read project indexes or one workspace portrait.',
 ].join('\n')
@@ -340,7 +340,7 @@ export const CASTBOARD_ISSUE_SCHEMA = tool([
 
 export const CASTBOARD_TEAMWORK_SCHEMA = tool([
   branch('groups', 'List projects/groups the current user belongs to.', {}),
-  branch('group_members', 'List permission-filtered members of one project (up to 500; total/truncated in result).', {
+  branch('group_members', 'List permission-filtered members of one project.', {
     projectId: {
       oneOf: [integer('Numeric project id.'), string('Project id in string form.')],
       description: 'Project id from castboard_teamwork groups.',

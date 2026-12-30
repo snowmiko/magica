@@ -64,6 +64,7 @@ export interface CastboardClientLike {
     updateStatuses?: AnyFn
   }
   castboardMyInstanceIssues?: AnyFn
+  castboardProjectMembers?: AnyFn
   castboardWorkspaceIndexes?: AnyFn
   castboardWorkspacePortal?: AnyFn
   issueClaim?: AnyFn
@@ -620,63 +621,29 @@ export async function createSdkFaces(options: {
         })
       },
       groupMembers: async projectId => {
-        type MemberPage = {
-          items?: readonly Record<string, unknown>[]
-          total?: number
-        }
-        const PAGE_SIZE = 200
-        const MAX_MEMBERS = 500
-        const first = await call<readonly Record<string, unknown>[] | MemberPage | null>(
-          client.project?.members as AnyFn,
-          projectId,
-          { pageNum: 1, pageSize: PAGE_SIZE },
-        )
-        let rows: readonly Record<string, unknown>[]
-        let total: number
-        if (Array.isArray(first)) {
-          rows = first
-          total = first.length
-        } else {
-          const firstPage = first as MemberPage | null
-          const collected = [...(firstPage?.items ?? [])]
-          total = typeof firstPage?.total === 'number' ? firstPage.total : collected.length
-          let pageNum = 1
-          while (collected.length < Math.min(total, MAX_MEMBERS)) {
-            pageNum += 1
-            const page = await call<readonly Record<string, unknown>[] | MemberPage | null>(
-              client.project?.members as AnyFn,
-              projectId,
-              { pageNum, pageSize: PAGE_SIZE },
-            )
-            if (Array.isArray(page)) {
-              collected.push(...page)
-              break
-            }
-            const pageObject = page as MemberPage | null
-            const next = pageObject?.items ?? []
-            if (next.length === 0) break
-            collected.push(...next)
-            if (typeof pageObject?.total === 'number') total = pageObject.total
+        const composite = client.castboardProjectMembers
+        const rows = typeof composite === 'function'
+          ? await call<readonly Record<string, unknown>[]>(composite, projectId)
+          : await call<readonly Record<string, unknown>[] | { items?: readonly Record<string, unknown>[] } | null>(
+            client.project?.members as AnyFn,
+            projectId,
+            { pageNum: 1, pageSize: 200 },
+          ).then(page => Array.isArray(page)
+            ? page
+            : ((page as { items?: readonly Record<string, unknown>[] } | null)?.items ?? []))
+        const list = Array.isArray(rows) ? rows : []
+        return list.map(row => {
+          const account = String(row.accountId ?? row.account ?? '')
+          const displayName = String(row.displayName ?? row.name ?? account)
+          return {
+            id: account,
+            label: displayName,
+            account,
+            displayName,
+            restricted: row.restricted === true,
+            detail: typeof row.description === 'string' ? row.description : undefined,
           }
-          rows = collected
-        }
-        const limited = rows.slice(0, MAX_MEMBERS)
-        return {
-          items: limited.map(row => {
-            const account = String(row.accountId ?? row.account ?? '')
-            const displayName = String(row.displayName ?? row.name ?? account)
-            return {
-              id: account,
-              label: displayName,
-              account,
-              displayName,
-              restricted: row.restricted === true,
-              detail: typeof row.description === 'string' ? row.description : undefined,
-            }
-          }),
-          total,
-          truncated: total > limited.length,
-        }
+        })
       },
       devices: async userId => {
         // Omitting accountId = query myself

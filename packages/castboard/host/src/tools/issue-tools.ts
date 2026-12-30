@@ -694,8 +694,7 @@ export function buildIssueDispatchTools(deps: ToolDeps): Array<ReturnType<typeof
         + 'each returned account is a candidate assignee — one issue gets exactly one person, and the '
         + 'user picks per issue with ask_user_question. The list is **permission-filtered**: when you are '
         + 'not owner / creator / manager of the project it contains only yourself, so an issue can only '
-        + 'be dispatched to your own instances. Results are capped at 500 members; `total` and `truncated` '
-        + 'report whether more exist.',
+        + 'be dispatched to your own instances.',
       parameters: {
         projectId: {
           description: 'Numeric project id — the `id` field returned by castboard_issue_groups '
@@ -714,15 +713,8 @@ export function buildIssueDispatchTools(deps: ToolDeps): Array<ReturnType<typeof
           const result = await queryOrDegrade(() => query.groupMembers(String(projectId)))
           if (result.degraded) return json(degraded(result.reason))
           // The shared library trims by permission: when only yourself comes back, `restricted` tells the model it cannot pick anyone else.
-          const restricted = result.value.items.length === 1 && result.value.items[0]?.restricted === true
-          return json({
-            ok: true,
-            projectId,
-            restricted,
-            members: result.value.items,
-            total: result.value.total,
-            truncated: result.value.truncated,
-          })
+          const restricted = result.value.length === 1 && result.value[0]?.restricted === true
+          return json({ ok: true, projectId, restricted, members: result.value })
         } catch (error) {
           fail(error)
         }
