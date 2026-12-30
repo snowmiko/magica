@@ -86,10 +86,59 @@ test('groupMembers unwraps paginated project member responses', async () => {
   }
   const faces = await createSdkFaces({ service: service as never, instance: '192.168.3.7:3080' })
   const members = await faces.query?.groupMembers('24')
-  assert.equal(members?.length, 1)
-  assert.equal(members?.[0]?.id, 'alice')
-  assert.equal(members?.[0]?.account, 'alice')
-  assert.equal(members?.[0]?.label, 'Alice')
+  assert.equal(members?.total, 1)
+  assert.equal(members?.truncated, false)
+  assert.equal(members?.items.length, 1)
+  assert.equal(members?.items[0]?.id, 'alice')
+  assert.equal(members?.items[0]?.account, 'alice')
+  assert.equal(members?.items[0]?.label, 'Alice')
+})
+
+test('groupMembers pages through large member lists and marks the 500-member cap', async () => {
+  const all = Array.from({ length: 600 }, (_, index) => ({
+    accountId: `user-${index + 1}`,
+    displayName: `User ${index + 1}`,
+    memberKind: 'human',
+    role: 'member',
+  }))
+  const calls: Array<{ pageNum?: number; pageSize?: number }> = []
+  const service = {
+    state: 'authenticated',
+    accountId: 'alice',
+    accountDisplayName: 'Alice',
+    globalRole: 'member',
+    mineInstance: '192.168.3.7:3080',
+    baseUrl: 'http://127.0.0.1:3939',
+    auth: { me: async () => ({ ok: true, data: { globalRole: 'member' } }) },
+    project: {
+      mine: async () => ({ ok: true, status: 200, data: [] }),
+      members: async (_projectId: string, query: { pageNum?: number; pageSize?: number } = {}) => {
+        calls.push(query)
+        const pageNum = query.pageNum ?? 1
+        const pageSize = query.pageSize ?? 20
+        return {
+          ok: true,
+          status: 200,
+          data: {
+            total: all.length,
+            pageNum,
+            pageSize,
+            items: all.slice((pageNum - 1) * pageSize, pageNum * pageSize),
+          },
+        }
+      },
+    },
+  }
+  const faces = await createSdkFaces({ service: service as never, instance: '192.168.3.7:3080' })
+  const members = await faces.query?.groupMembers('24')
+  assert.equal(members?.total, 600)
+  assert.equal(members?.truncated, true)
+  assert.equal(members?.items.length, 500)
+  assert.deepEqual(calls, [
+    { pageNum: 1, pageSize: 200 },
+    { pageNum: 2, pageSize: 200 },
+    { pageNum: 3, pageSize: 200 },
+  ])
 })
 
 test('sdk faces expose the global comment cursor for startup alignment', async () => {

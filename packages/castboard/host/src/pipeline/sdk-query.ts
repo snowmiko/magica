@@ -25,9 +25,16 @@ export interface QueryItem {
   cwd?: string
 }
 
+export interface GroupMembersResult {
+  items: readonly QueryItem[]
+  total: number
+  /** More members exist than the query face collected (hard cap). */
+  truncated: boolean
+}
+
 export interface IssueQueryFace {
   groups: () => Promise<readonly QueryItem[]>
-  groupMembers: (projectId: string) => Promise<readonly QueryItem[]>
+  groupMembers: (projectId: string) => Promise<GroupMembersResult>
   devices: (userId: string) => Promise<readonly QueryItem[]>
   /** `type` is required; the rest narrow the index/portrait on this instance. */
   workspaces: (query: {

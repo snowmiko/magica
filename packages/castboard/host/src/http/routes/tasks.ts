@@ -124,7 +124,8 @@ export function tasksRoutes(deps: TaskRoutesDeps): readonly Route[] {
           const members: Array<{ account: string; name?: string }> = []
           if (projectId !== undefined) {
             for (const group of selected) {
-              for (const member of await face.groupMembers(group.id)) {
+              const groupMembers = await face.groupMembers(group.id)
+              for (const member of groupMembers.items) {
                 members.push({ account: member.id, ...(member.label === '' ? {} : { name: member.label }) })
               }
             }
