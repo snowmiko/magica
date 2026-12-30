@@ -57,6 +57,7 @@ test('castboard consumes the injected teamwork service without mutating it', asy
   const faces = await createSdkFaces({ service: service as never, instance: '127.0.0.1:3080' })
   assert.ok(faces.routing !== undefined)
   assert.equal(faces.missing.includes('routing'), false)
+  assert.equal(faces.mineInstance, '127.0.0.1:3080')
   assert.equal(faces.auth?.status().accountId, 'alice')
   assert.equal(Object.getOwnPropertyDescriptor(service, 'logger')?.get?.(), logger)
 })

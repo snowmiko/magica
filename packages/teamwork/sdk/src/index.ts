@@ -84,7 +84,7 @@ export default class TeamworkSdkProvider extends TeamworkService {
       me: client.auth.me.bind(client.auth),
       lookupAccount: client.auth.lookupAccount.bind(client.auth),
     }
-    const face: Omit<TeamworkServiceFace, 'state' | 'accountId' | 'accountToken' | 'globalRole'> = {
+    const face: Omit<TeamworkServiceFace, 'state' | 'accountId' | 'accountToken' | 'globalRole' | 'mineInstance'> = {
       baseUrl: client.baseUrl,
       timeoutMs: client.timeoutMs,
       maxConcurrency: client.maxConcurrency,
@@ -92,7 +92,6 @@ export default class TeamworkSdkProvider extends TeamworkService {
       userId: client.userId,
       instance: client.instance,
       os: client.os,
-      mineInstance: client.mineInstance,
       project: client.project,
       issue: client.issue,
       teamwork: client.teamwork,
@@ -142,6 +141,7 @@ export default class TeamworkSdkProvider extends TeamworkService {
         enumerable: true,
         get: () => this.context.magicaTeamworkAuthHeaders.globalRole?.() as CastboardGlobalRole | undefined,
       },
+      mineInstance: { enumerable: true, get: () => this.client.mineInstance },
     })
     this.startDeviceReporter()
   }
@@ -164,8 +164,9 @@ export default class TeamworkSdkProvider extends TeamworkService {
           const me = await this.client.auth.me()
           if (!me.ok) throw new Error(me.reason)
           const identity = teamworkDefaultDevice()
-          const host = identity.host
-          const port = identity.port ?? 3080
+          const customInstance = instanceEndpoint(this.context.magicaTeamworkAuthHeaders.mineInstance)
+          const host = customInstance?.host ?? identity.host
+          const port = customInstance?.port ?? identity.port ?? 3080
           const os = process.platform === 'win32' ? 'windows' : process.platform
           const reported = await this.client.device.report({ host, port, os })
           if (!reported.ok) throw new Error(reported.reason)
@@ -209,6 +210,19 @@ export default class TeamworkSdkProvider extends TeamworkService {
       throw error
     }
   }
+}
+
+function instanceEndpoint(value: string | null | undefined): { host: string; port: number } | undefined {
+  if (typeof value !== 'string') return undefined
+  const text = value.trim()
+  if (text === '') return undefined
+  const colon = text.lastIndexOf(':')
+  if (colon > 0) {
+    const host = text.slice(0, colon)
+    const port = Number(text.slice(colon + 1))
+    if (host !== '' && Number.isInteger(port) && port >= 0 && port <= 65535) return { host, port }
+  }
+  return { host: text, port: 3080 }
 }
 
 async function healthy(baseUrl: string): Promise<boolean> {

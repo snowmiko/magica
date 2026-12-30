@@ -140,9 +140,11 @@ export function applyAssistant(ctx: unknown, config: ImpConfig = {}, deps: Assis
     const clientOf = deps.teamworkClient !== undefined
       ? () => deps.teamworkClient?.() as never
       : teamwork === undefined ? undefined : () => teamwork
-    const instanceOf = deps.instance !== undefined
-      ? () => deps.instance?.()
-      : teamwork === undefined ? undefined : () => teamwork.mineInstance
+    const instanceOf = (): string | undefined => {
+      const fromSdk = teamwork?.mineInstance
+      if (typeof fromSdk === 'string' && fromSdk !== '') return fromSdk
+      return deps.instance?.()
+    }
     handle.service.useGateway(createTeamworkGateway({
       log: (level, event, detail) => { log.logEvent(level, event, detail) },
       ...(clientOf === undefined ? {} : { clientOf }),

@@ -88,8 +88,8 @@ export function createTeamworkGateway(options: TeamworkGatewayOptions = {}): Mes
 
     /** Local instance (`ip:port`): the shared library uses it to decide which machine receives the work. */
     ownerInstance() {
-      // The host-resolved instance takes priority (identity file → NIC address, see `resolveSelfDevice`):
-      // the SDK client's own `mineInstance` is only a NIC IP, and remote instances are unreachable from outside.
+      const fromSdk = options.client?.mineInstance ?? options.clientOf?.()?.mineInstance
+      if (typeof fromSdk === 'string' && fromSdk !== '') return fromSdk
       return options.instanceOf?.() ?? clientOf().mineInstance
     },
 

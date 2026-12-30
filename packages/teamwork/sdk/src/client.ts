@@ -182,9 +182,10 @@ export class CastboardClient {
     return this.authHeaders?.accountId ?? null
   }
 
-  /** Current device instance (local IPv4:3080). */
+  /** Current device instance: auth-provided value, otherwise local IPv4:3080. */
   get mineInstance(): string {
-    return mineInstance()
+    const provided = this.authHeaders?.mineInstance
+    return typeof provided === 'string' && provided.trim() !== '' ? provided.trim() : mineInstance()
   }
 
   get globalRole(): CastboardGlobalRole | undefined {

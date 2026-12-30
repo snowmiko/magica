@@ -4,12 +4,24 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import { TeamworkAuthHeadersService, resetEnvCache } from '@meiyukichan/dsh-magica-teamwork-contract'
+import { TeamworkAuthHeadersService, mineInstance, resetEnvCache } from '@meiyukichan/dsh-magica-teamwork-contract'
 import EventLogProvider from '@meiyukichan/dsh-magica-event-log'
 import ToolkitProvider from '@meiyukichan/dsh-magica-toolkit'
 import TeamworkSdkProvider from '../src/index.ts'
 
 class HeadersOnlyAuthProvider extends TeamworkAuthHeadersService {
+  async headers(): Promise<Record<string, string> | null> {
+    return null
+  }
+}
+
+let customInstance = '10.10.0.5:4567'
+
+class InstanceAuthProvider extends TeamworkAuthHeadersService {
+  override get mineInstance(): string {
+    return customInstance
+  }
+
   async headers(): Promise<Record<string, string> | null> {
     return null
   }
@@ -43,6 +55,7 @@ test('ctx.magicaTeamwork accepts a headers-only auth provider and exposes no log
     assert.equal(service.state, 'anonymous')
     assert.equal(service.accountId, null)
     assert.equal(service.accountToken, null)
+    assert.equal(service.mineInstance, mineInstance())
     assert.equal(typeof service.castboardMyProjects, 'function')
     assert.equal(typeof service.probe, 'function')
     assert.equal(typeof service.ultra.assistant.report, 'function')
@@ -57,6 +70,39 @@ test('ctx.magicaTeamwork accepts a headers-only auth provider and exposes no log
     assert.equal(me.code, 'login_required')
   } finally {
     await ctx.fiber.dispose()
+    if (previousData === undefined) delete process.env.DSH_TEAMWORK_DATA
+    else process.env.DSH_TEAMWORK_DATA = previousData
+    if (previousUrl === undefined) delete process.env.DSH_TEAMWORK_URL
+    else process.env.DSH_TEAMWORK_URL = previousUrl
+    if (previousHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previousHome
+    resetEnvCache()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('ctx.magicaTeamwork.mineInstance comes from auth and stays live', async () => {
+  const original = customInstance
+  customInstance = '10.10.0.5:4567'
+  const home = mkdtempSync(join(tmpdir(), 'dsh-teamwork-surface-'))
+  process.env.DSH_TEAMWORK_DATA = home
+  process.env.DSH_TEAMWORK_URL = 'http://127.0.0.1:3999/dsh-teamwork/v1'
+  process.env.DSH_HOME = home
+  resetEnvCache()
+  const ctx = new Context()
+  try {
+    await ctx.plugin(ToolkitProvider)
+    await ctx.plugin(EventLogProvider)
+    await ctx.plugin(InstanceAuthProvider)
+    await ctx.plugin(TeamworkSdkProvider)
+
+    const service = ctx.magicaTeamwork
+    assert.equal(service.mineInstance, '10.10.0.5:4567')
+    customInstance = '10.10.0.6:7890'
+    assert.equal(service.mineInstance, '10.10.0.6:7890')
+  } finally {
+    await ctx.fiber.dispose()
+    customInstance = original
     if (previousData === undefined) delete process.env.DSH_TEAMWORK_DATA
     else process.env.DSH_TEAMWORK_DATA = previousData
     if (previousUrl === undefined) delete process.env.DSH_TEAMWORK_URL

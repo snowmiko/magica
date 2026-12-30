@@ -129,6 +129,8 @@ export interface TeamworkAuthHeadersFace {
   globalRole?(): string | undefined
   readonly state?: TeamworkAuthState
   readonly accountId?: string | null
+  /** Optional device instance (`ip:port`); SDK falls back to local IP:3080 when absent. */
+  readonly mineInstance?: string | null
   readonly accountDisplayName?: string | null
   readonly accountToken?: string | null
   /** Called by teamwork-login after login/register to persist the new session. */
