@@ -61,6 +61,37 @@ test('castboard consumes the injected teamwork service without mutating it', asy
   assert.equal(Object.getOwnPropertyDescriptor(service, 'logger')?.get?.(), logger)
 })
 
+test('groupMembers unwraps paginated project member responses', async () => {
+  const service = {
+    state: 'authenticated',
+    accountId: 'alice',
+    accountDisplayName: 'Alice',
+    globalRole: 'member',
+    mineInstance: '192.168.3.7:3080',
+    baseUrl: 'http://127.0.0.1:3939',
+    auth: { me: async () => ({ ok: true, data: { globalRole: 'member' } }) },
+    project: {
+      mine: async () => ({ ok: true, status: 200, data: [] }),
+      members: async () => ({
+        ok: true,
+        status: 200,
+        data: {
+          total: 1,
+          pageNum: 1,
+          pageSize: 20,
+          items: [{ accountId: 'alice', displayName: 'Alice', memberKind: 'human', role: 'owner' }],
+        },
+      }),
+    },
+  }
+  const faces = await createSdkFaces({ service: service as never, instance: '192.168.3.7:3080' })
+  const members = await faces.query?.groupMembers('24')
+  assert.equal(members?.length, 1)
+  assert.equal(members?.[0]?.id, 'alice')
+  assert.equal(members?.[0]?.account, 'alice')
+  assert.equal(members?.[0]?.label, 'Alice')
+})
+
 test('sdk faces expose the global comment cursor for startup alignment', async () => {
   const service = {
     state: 'authenticated',

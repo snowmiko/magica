@@ -620,8 +620,14 @@ export async function createSdkFaces(options: {
         })
       },
       groupMembers: async projectId => {
-        const rows = await call<readonly Record<string, unknown>[]>(client.project?.members as AnyFn, projectId)
-        return (Array.isArray(rows) ? rows : []).map(row => {
+        const page = await call<readonly Record<string, unknown>[] | { items?: readonly Record<string, unknown>[] } | null>(
+          client.project?.members as AnyFn,
+          projectId,
+        )
+        const rows: readonly Record<string, unknown>[] = Array.isArray(page)
+          ? (page as readonly Record<string, unknown>[])
+          : ((page as { items?: readonly Record<string, unknown>[] } | null)?.items ?? [])
+        return rows.map(row => {
           const account = String(row.accountId ?? row.account ?? '')
           const displayName = String(row.displayName ?? row.name ?? account)
           return {
