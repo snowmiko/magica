@@ -249,29 +249,29 @@ git push origin v0.2.1-alpha.15
 - [x] `pnpm -r build` / `pnpm -r typecheck` 通过（必要时 `pnpm -r test`）
 - [x] PWA 的 `build/DeepSeek Harness Pwa.exe` 已构建，Rust `cargo test` 通过
 - [x] `pnpm pack` 抽查 tarball 的依赖已写成具体版本
-- [ ] 按第 2 节顺序发布并验证：
-  - [ ] `spellbook-contract`
-  - [ ] `event-log`
-  - [ ] `toolkit`
-  - [ ] `agent-executor`
-  - [ ] `imp-contract`
-  - [ ] `teamwork-contract`
-  - [ ] `teamwork-store`
-  - [ ] `teamwork-server`
-  - [ ] `teamwork-sdk`
-  - [ ] `teamwork-auth`
-  - [ ] `teamwork-client`
-  - [ ] `teamwork-login`
-  - [ ] `castboard-contract`
-  - [ ] `castboard-client`
-  - [ ] `castboard-host`
-  - [ ] `agent-dsh`
-  - [ ] `imp`
-  - [ ] `imp-lark`
-  - [ ] `pwa`
-  - [ ] `castboard`
-- [ ] 所有 `npm view ...@0.2.1-alpha.15 version` 和 `dependencies` 检查通过
-- [ ] Git tag / README 版本表同步
+- [x] 按第 2 节顺序发布并验证：
+  - [x] `spellbook-contract`
+  - [x] `event-log`
+  - [x] `toolkit`
+  - [x] `agent-executor`
+  - [x] `imp-contract`
+  - [x] `teamwork-contract`
+  - [x] `teamwork-store`
+  - [x] `teamwork-server`
+  - [x] `teamwork-sdk`
+  - [x] `teamwork-auth`
+  - [x] `teamwork-client`
+  - [x] `teamwork-login`
+  - [x] `castboard-contract`
+  - [x] `castboard-client`
+  - [x] `castboard-host`
+  - [x] `agent-dsh`
+  - [x] `imp`
+  - [x] `imp-lark`
+  - [x] `pwa`
+  - [x] `castboard`
+- [x] 所有 `npm view ...@0.2.1-alpha.15 version` 和 `dependencies` 检查通过
+- [x] Git tag / README 版本表同步
 
 ## 10. 历史记录
 
@@ -308,3 +308,12 @@ git push origin v0.2.1-alpha.15
 - castboard 46 项 E2E：45 项通过，K4 的 `recorded` 分支受单实例限制未能验证；未发现 castboard 发布阻塞项。
 - 所有 `dist-tags.latest` 均指向 `0.2.1-alpha.14`；suite / imp-lark / PWA 的发布依赖均为具体版本，无 `workspace:` / `link:`。
 - 发布准备提交：`2a48fda`；本记录随最终收尾提交打 tag `v0.2.1-alpha.14`。
+
+### 2026-12-30（0.2.1-alpha.15）
+
+- 20 个 workspace 包统一从 `0.2.1-alpha.14` 升级并发布。
+- 本轮改动：移除旧的本地设备身份文件回退逻辑；不再读取外部设备身份文件。
+- 全量 build / typecheck / test 通过；PWA Rust `cargo test` 通过；tarball 依赖改写与 PWA 外壳检查通过。
+- 所有 `dist-tags.latest` 均指向 `0.2.1-alpha.15`；suite / imp-lark / PWA 的发布依赖均为具体版本，无 `workspace:` / `link:`。
+- `0.2.1-alpha.14` 已全部 deprecate，提示升级到 `0.2.1-alpha.15`。
+- 修复提交：`e3de62d`；发布准备提交：`e539f51`；本记录随最终收尾提交打 tag `v0.2.1-alpha.15`。
